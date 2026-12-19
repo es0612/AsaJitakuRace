@@ -12,6 +12,21 @@
 - ViewModel: `@Observable`
 - テスト: Swift Testing（`import Testing`）
 
+## ビルドとテスト
+- プロジェクトは `app/AsaJitakuRace.xcodeproj`（スキーム `AsaJitakuRace`、テストターゲット `AsaJitakuRaceTests`）。コマンドは `app/` で実行する
+- 新しい `.swift` は `app/AsaJitakuRace/`（テストは `app/AsaJitakuRaceTests/`）に置けばターゲットに入る（file-system synchronized groups。pbxproj の編集は要らない）
+- destination はシミュレータの UDID で指定する。他のセッションが使っていることがあるので、先に `pgrep -fl xcodebuild` と `xcrun simctl list devices booted` を見て、`xcrun simctl list devices available` から使われていない iPhone を 1 台選ぶ
+
+```bash
+cd app
+xcodebuild build -scheme AsaJitakuRace -destination 'platform=iOS Simulator,id=<UDID>' -derivedDataPath ../build/DerivedData
+xcodebuild test -scheme AsaJitakuRace -destination 'platform=iOS Simulator,id=<UDID>' -derivedDataPath ../build/DerivedData -resultBundlePath ../build/test.xcresult
+xcrun xcresulttool get test-results summary --path ../build/test.xcresult
+```
+
+- テストが通ったかは `** TEST SUCCEEDED **` に加えて、summary の `totalTestCount` が 0 でないことで確かめる（0 件でも SUCCEEDED になることがある）。同じパスに xcresult が残っていると失敗するので、走らせる前に `rm -rf ../build/test.xcresult`
+- 2026-12-19 に Xcode 26.6・iPhone 17（iOS 26.0 シミュレータ）で build / test（1 件）が通った
+
 ## テスト方針（TDD）
 - Red → Green → Refactor。まず失敗するユニットテストを 1 つ書き、通す最小のコードを書き、整える
 - 時刻（「あと何分」「何時にゴール」）は `Date()` を直接読まず、時計を外から渡してテストで固定できるようにする
