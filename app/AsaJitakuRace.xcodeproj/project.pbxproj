@@ -90,6 +90,7 @@
 			buildConfigurationList = B9882CD5E346BD9766D44A48 /* Build configuration list for PBXNativeTarget "AsaJitakuRace" */;
 			buildPhases = (
 				46B0D271BB816D89E1A774AD /* Sources */,
+				4F49FE7D3773CD32B9EF0C07 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -143,6 +144,16 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		4F49FE7D3773CD32B9EF0C07 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		46B0D271BB816D89E1A774AD /* Sources */ = {
