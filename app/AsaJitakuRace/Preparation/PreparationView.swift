@@ -4,7 +4,7 @@ import SwiftData
 /// じゅんび画面（試作の 2 画面目）。子どもが自分のやることを 1 つずつ済ませる。
 struct PreparationView: View {
     @State private var viewModel: PreparationViewModel
-    /// 全部済んだときに呼ぶ（ゴール画面 #5 へ進む入口。まだ無いので呼ぶ側が決める）
+    /// 全部済んだときに呼ぶ（ゴール画面へ進む。行き先は呼ぶ側が決める）
     var onAllDone: () -> Void = {}
 
     @ScaledMetric(relativeTo: .largeTitle) private var headlineSize: CGFloat = 56

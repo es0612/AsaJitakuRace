@@ -12,8 +12,11 @@ struct RaceBoardView: View {
     @Query(sort: \Child.sortOrder) private var children: [Child]
     @Query private var households: [Household]
 
+    /// レース → じゅんび → ゴール と重ねた画面。空にするとレースに戻る
+    @State private var path = NavigationPath()
+
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             // 目印と残り時間を動かすため、5 秒ごとに描き直す（0 時から数えるので、分の変わり目にそろう）
             TimelineView(.periodic(from: calendar.startOfDay(for: clock.now), by: 5)) { _ in
                 board(now: clock.now)
@@ -23,8 +26,13 @@ struct RaceBoardView: View {
             .navigationTitle("きょうのレース")
             .navigationDestination(for: PersistentIdentifier.self) { id in
                 if let child = children.first(where: { $0.persistentModelID == id }) {
-                    PreparationView(viewModel: PreparationViewModel(child: child, context: context))
+                    PreparationView(viewModel: PreparationViewModel(child: child, context: context)) {
+                        path.append(GoalSummary(child: child, now: clock.now, calendar: calendar))
+                    }
                 }
+            }
+            .navigationDestination(for: GoalSummary.self) { summary in
+                GoalView(summary: summary) { path = NavigationPath() }
             }
         }
     }

@@ -117,6 +117,18 @@ enum RaceCalculator {
         return todayMinutes - yesterdayMinutes
     }
 
+    // MARK: 今週のゴール回数
+
+    /// `now` を含む週（端末の「週の始まり」の設定によらず月曜始まり）に、ゴールした日の数。同じ日は 1 回と数える。
+    static func goalsThisWeek(goalDays: [Date], now: Date, calendar: Calendar) -> Int {
+        let today = calendar.startOfDay(for: now)
+        let weekday = calendar.component(.weekday, from: today) // 1 = 日曜, 2 = 月曜
+        guard let monday = calendar.date(byAdding: .day, value: -((weekday + 5) % 7), to: today),
+              let nextMonday = calendar.date(byAdding: .day, value: 7, to: monday) else { return 0 }
+        let days = goalDays.filter { $0 >= monday && $0 < nextMonday }.map { calendar.startOfDay(for: $0) }
+        return Set(days).count
+    }
+
     // MARK: その日の記録を選ぶ
 
     /// `date` と同じ日の記録。無ければ nil（その日の「済み」はまだ何も無い）。
