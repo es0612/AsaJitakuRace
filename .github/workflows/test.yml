@@ -3,6 +3,7 @@ name: Unit Tests
 # main に入ったときだけ、ユニットテストを macOS ランナーで流す（2026-12-19 shinya の判断）。
 # 非公開リポでは macOS ランナーが有料枠を 10 倍で使うので、PR ごとには動かさない。
 # 手動でも起動できる（Actions の画面か workflow_dispatch）。
+# Mac は macos-26（Apple シリコン）の打ち切りが続いたため Intel にした（2026-12-24）。Intel はいずれ廃止されるので、混雑が収まったら macos-26・30 分に戻す。
 
 on:
   push:
@@ -21,8 +22,8 @@ concurrency:
 
 jobs:
   test:
-    runs-on: macos-26
-    timeout-minutes: 30
+    runs-on: macos-26-intel
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
