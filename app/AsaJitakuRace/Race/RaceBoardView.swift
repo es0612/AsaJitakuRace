@@ -14,6 +14,8 @@ struct RaceBoardView: View {
 
     /// レース → じゅんび → ゴール と重ねた画面。空にするとレースに戻る
     @State private var path = NavigationPath()
+    /// 開いている保護者の設定（#10）
+    @State private var parentEntry: ParentEntry? = nil
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -24,6 +26,14 @@ struct RaceBoardView: View {
             .background(PreparationPalette.background)
             .foregroundStyle(PreparationPalette.ink)
             .navigationTitle("きょうのレース")
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button(action: openSettings) {
+                        Image(systemName: "gearshape")
+                    }
+                    .accessibilityLabel("おとなの せってい")
+                }
+            }
             .navigationDestination(for: PersistentIdentifier.self) { id in
                 if let child = children.first(where: { $0.persistentModelID == id }) {
                     PreparationView(viewModel: PreparationViewModel(child: child, context: context)) {
@@ -35,6 +45,12 @@ struct RaceBoardView: View {
                 GoalView(summary: summary) { path = NavigationPath() }
             }
         }
+        .sheet(item: $parentEntry) { ParentSheet(entry: $0) }
+    }
+
+    /// 子どもがいるときは足し算に答えてから、まだいない初回はそのまま設定を開く
+    private func openSettings() {
+        parentEntry = ParentEntry.initial(childCount: children.count)
     }
 
     /// リビングの iPad を離れて見ても読めるように、幅が広いときは大きくする
@@ -88,6 +104,19 @@ struct RaceBoardView: View {
     private var emptyMessage: some View {
         Text("こどもが まだ いません")
             .font(.system(.title3, design: .rounded, weight: .bold))
+        Button(action: openSettings) {
+            Text("こどもを とうろくする")
+                .font(.system(.title2, design: .rounded, weight: .heavy))
+                .foregroundStyle(PreparationPalette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity, minHeight: 64)
+                .background(RoundedRectangle(cornerRadius: 18).fill(PreparationPalette.card))
+                .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(PreparationPalette.rowBorder, lineWidth: 2))
+                .contentShape(RoundedRectangle(cornerRadius: 18))
+        }
+        .buttonStyle(.plain)
         #if DEBUG
         Button("ためしの データを いれる") {
             RaceSample.insert(into: context, now: clock.now, calendar: calendar)
