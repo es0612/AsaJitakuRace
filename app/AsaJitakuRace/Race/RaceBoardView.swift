@@ -4,21 +4,28 @@ import SwiftUI
 /// きょうのレース画面（試作の 1 画面目）。きょうだい全員の進み具合を、それぞれの自分のペースと一緒に並べる。
 /// 表示の計算は `RaceLane` と `RaceBoardText`（View の外の純粋な型）が行う。
 struct RaceBoardView: View {
-    var clock: any RaceClock = SystemRaceClock()
-    var calendar: Calendar = .current
+    private let clock: any RaceClock
+    private let calendar: Calendar
 
     @Environment(\.modelContext) private var context
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Query(sort: \Child.sortOrder) private var children: [Child]
     @Query private var households: [Household]
 
-    /// レース → じゅんび → ゴール と重ねた画面。空にするとレースに戻る
-    @State private var path = NavigationPath()
+    /// レース → じゅんび → ゴール の移り変わり
+    @State private var flow: RaceFlow
     /// 開いている保護者の設定（#10）
     @State private var parentEntry: ParentEntry? = nil
 
+    init(clock: any RaceClock = SystemRaceClock(), calendar: Calendar = .current) {
+        self.clock = clock
+        self.calendar = calendar
+        _flow = State(initialValue: RaceFlow(clock: clock, calendar: calendar))
+    }
+
     var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack(path: $flow.path) {
             // 目印と残り時間を動かすため、5 秒ごとに描き直す（0 時から数えるので、分の変わり目にそろう）
             TimelineView(.periodic(from: calendar.startOfDay(for: clock.now), by: 5)) { _ in
                 board(now: clock.now)
@@ -34,18 +41,30 @@ struct RaceBoardView: View {
                     .accessibilityLabel("おとなの せってい")
                 }
             }
-            .navigationDestination(for: PersistentIdentifier.self) { id in
-                if let child = children.first(where: { $0.persistentModelID == id }) {
-                    PreparationView(viewModel: PreparationViewModel(child: child, context: context)) {
-                        path.append(GoalSummary(child: child, now: clock.now, calendar: calendar))
-                    }
-                }
-            }
-            .navigationDestination(for: GoalSummary.self) { summary in
-                GoalView(summary: summary) { path = NavigationPath() }
+            .navigationDestination(for: RaceRoute.self) { route in
+                destination(for: route)
             }
         }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { flow.returnToApp() }
+        }
         .sheet(item: $parentEntry) { ParentSheet(entry: $0) }
+    }
+
+    @ViewBuilder
+    private func destination(for route: RaceRoute) -> some View {
+        switch route {
+        case let .preparation(id):
+            if let child = children.first(where: { $0.persistentModelID == id }) {
+                PreparationView(
+                    viewModel: PreparationViewModel(child: child, context: context, clock: clock, calendar: calendar)
+                ) {
+                    flow.finishPreparation(of: child)
+                }
+            }
+        case let .goal(summary):
+            GoalView(summary: summary) { flow.backToRace() }
+        }
     }
 
     /// 子どもがいるときは足し算に答えてから、まだいない初回はそのまま設定を開く
@@ -66,7 +85,9 @@ struct RaceBoardView: View {
                 }
 
                 ForEach(children) { child in
-                    NavigationLink(value: child.persistentModelID) {
+                    Button {
+                        flow.openPreparation(of: child)
+                    } label: {
                         RaceLaneRow(lane: RaceLane(child: child, now: now, calendar: calendar), isWide: isWide)
                     }
                     .buttonStyle(.plain)
