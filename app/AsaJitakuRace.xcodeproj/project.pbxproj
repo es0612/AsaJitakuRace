@@ -127,11 +127,12 @@
 			};
 			buildConfigurationList = EBFEC86A0613387C8A3FB2D5 /* Build configuration list for PBXProject "AsaJitakuRace" */;
 			compatibilityVersion = "Xcode 14.0";
-			developmentRegion = en;
+			developmentRegion = ja;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				Base,
 				en,
+				ja,
 			);
 			mainGroup = 74F92F44624EBD8827357CEB;
 			minimizedProjectReferenceProxies = 1;
