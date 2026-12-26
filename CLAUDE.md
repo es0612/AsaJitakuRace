@@ -15,6 +15,8 @@
 ## ビルドとテスト
 - プロジェクトは `app/AsaJitakuRace.xcodeproj`（スキーム `AsaJitakuRace`、テストターゲット `AsaJitakuRaceTests`）。コマンドは `app/` で実行する
 - 新しい `.swift` は `app/AsaJitakuRace/`（テストは `app/AsaJitakuRaceTests/`）に置けばターゲットに入る（file-system synchronized groups。pbxproj の編集は要らない）
+- プロジェクトの設定は Xcode（pbxproj）が唯一の元。最初の 1 回だけ XcodeGen で作ったが、元が 2 つあると食い違うので、`project.yml` を足したり XcodeGen で作り直したりしない（2026-12-19）
+- Bundle ID は `com.asapapalab.AsaJitakuRace`（テストは末尾に `Tests`）、iOS 18.0 以上、Swift 6.0、iPhone と iPad の両対応。ほかの自作アプリと形をそろえてあるので、変えるときは理由を PR に書く（2026-12-19）
 - destination はシミュレータの UDID で指定する。他のセッションが使っていることがあるので、先に `pgrep -fl xcodebuild` と `xcrun simctl list devices booted` を見て、`xcrun simctl list devices available` から使われていない iPhone を 1 台選ぶ
 
 ```bash
