@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import UIKit
 
 /// きょうのレース画面（試作の 1 画面目）。きょうだい全員の進み具合を、それぞれの自分のペースと一緒に並べる。
 /// 表示の計算は `RaceLane` と `RaceBoardText`（View の外の純粋な型）が行う。
@@ -45,10 +46,33 @@ struct RaceBoardView: View {
                 destination(for: route)
             }
         }
+        // 朝の間だけ画面を自動で消さない（#25）。じゅんびの画面を出している間も効くよう、NavigationStack の外で見る
+        .background {
+            TimelineView(.periodic(from: calendar.startOfDay(for: clock.now), by: 5)) { _ in
+                let keepAwake = shouldKeepAwake(now: clock.now)
+                Color.clear
+                    .onChange(of: keepAwake, initial: true) { _, keep in
+                        UIApplication.shared.isIdleTimerDisabled = keep
+                    }
+            }
+        }
+        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { flow.returnToApp() }
         }
         .sheet(item: $parentEntry) { ParentSheet(entry: $0) }
+    }
+
+    /// 裏に回ったとき・設定を開いているときは、ふだんどおりに消す
+    private func shouldKeepAwake(now: Date) -> Bool {
+        guard scenePhase == .active, parentEntry == nil else { return false }
+        let minute = calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now)
+        return ScreenAwake.shouldKeepAwake(
+            nowMinuteOfDay: minute,
+            startMinutesOfDay: children.map(\.startMinuteOfDay),
+            departureMinuteOfDay: households.first?.departureMinuteOfDay,
+            allFinished: ScreenAwake.allFinished(children.map { RaceLane(child: $0, now: now, calendar: calendar) })
+        )
     }
 
     @ViewBuilder
