@@ -50,14 +50,30 @@ struct PreparationLogicTests {
         #expect(PreparationRow(id: id, name: "かおを あらう", isDone: false).accessibilityLabel == "かおを あらう、まだ")
     }
 
-    @Test func はじめて押した時刻が始めた時刻になり_戻しても消えない() {
+    @Test func はじめて押した時刻が始めた時刻になり_済みが残っていれば戻しても消えない() {
         let first = at(2026, 12, 22, 7, 0)
         let later = at(2026, 12, 22, 7, 5)
         let started = PreparationLogic.times(startedAt: nil, goalAt: nil, progress: ProgressSummary(done: 1, total: 3), now: first)
         #expect(started.startedAt == first)
         #expect(started.goalAt == nil)
-        let undone = PreparationLogic.times(startedAt: first, goalAt: nil, progress: ProgressSummary(done: 0, total: 3), now: later)
+        // 2 こ済みから 1 こに戻した
+        let undone = PreparationLogic.times(startedAt: first, goalAt: nil, progress: ProgressSummary(done: 1, total: 3), now: later)
         #expect(undone.startedAt == first)
+    }
+
+    @Test func 戻して済みが0こになったら始めた時刻も消える() {
+        let first = at(2026, 12, 22, 7, 0)
+        let later = at(2026, 12, 22, 7, 5)
+        let undone = PreparationLogic.times(startedAt: first, goalAt: nil, progress: ProgressSummary(done: 0, total: 3), now: later)
+        #expect(undone.startedAt == nil)
+        #expect(undone.goalAt == nil)
+    }
+
+    @Test func やることが1つの子がゴールを戻したら_始めた時刻もゴールの時刻も消える() {
+        let start = at(2026, 12, 22, 7, 0)
+        let undone = PreparationLogic.times(startedAt: start, goalAt: start, progress: ProgressSummary(done: 0, total: 1), now: at(2026, 12, 22, 7, 1))
+        #expect(undone.startedAt == nil)
+        #expect(undone.goalAt == nil)
     }
 
     @Test func 全部済んだらゴールの時刻が付き_戻すと消える() {
@@ -136,6 +152,23 @@ struct PreparationViewModelTests {
 
         #expect(vm.headline == "あと 3 こ")
         #expect(vm.rows.allSatisfy { !$0.isDone })
+    }
+
+    @Test func さわって戻しただけなら_次に押した時刻が始めた時刻になる() throws {
+        let fixture = try makeFixture()
+        let early = viewModel(fixture, now: at(2026, 12, 22, 6, 20))
+        early.toggle(fixture.taskIDs[0])
+        early.toggle(fixture.taskIDs[0])
+        #expect(early.todayRecord?.startedAt == nil)
+
+        viewModel(fixture, now: at(2026, 12, 22, 6, 50)).toggle(fixture.taskIDs[0])
+        let last = viewModel(fixture, now: at(2026, 12, 22, 7, 15))
+        last.toggle(fixture.taskIDs[1])
+        last.toggle(fixture.taskIDs[2])
+
+        #expect(last.todayRecord?.startedAt == at(2026, 12, 22, 6, 50))
+        #expect(last.todayRecord?.goalAt == at(2026, 12, 22, 7, 15))
+        #expect(fixture.child.records.count == 1)
     }
 
     @Test func 全部済むとぜんぶできたになり_ゴールの時刻が付く() throws {
