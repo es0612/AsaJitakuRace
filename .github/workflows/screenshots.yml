@@ -22,8 +22,9 @@ concurrency:
 jobs:
   shoot:
     if: github.ref_name != 'main'
-    runs-on: macos-26
-    timeout-minutes: 45
+    # Apple シリコンの Mac は借りられないことがあるので、test.yml と同じく Intel にしている
+    runs-on: macos-26-intel
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
 
