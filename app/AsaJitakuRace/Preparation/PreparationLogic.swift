@@ -41,7 +41,8 @@ enum PreparationLogic {
     }
 
     /// 済み／戻すのあとの、始めた時刻とゴールの時刻。
-    /// - 始めた時刻: まだ無ければ、はじめて押した時刻にする（あとから戻しても消さない）
+    /// - 始めた時刻: まだ無ければ、はじめて押した時刻にする。1 つでも済みが残っていれば、戻しても消さない。
+    ///   済みが 0 こに戻ったら消して「まだ始めていない」にする（さわっただけの朝に、かかった時間がずれないように。#14）
     /// - ゴール: 全部済んだ時刻。済みを戻して全部でなくなったら消す。すでにゴールしていれば最初の時刻を残す
     static func times(
         startedAt: Date?,
@@ -49,6 +50,7 @@ enum PreparationLogic {
         progress: ProgressSummary,
         now: Date
     ) -> (startedAt: Date?, goalAt: Date?) {
+        guard progress.done > 0 else { return (nil, nil) }
         let started = startedAt ?? now
         guard progress.isComplete else { return (started, nil) }
         return (started, goalAt ?? now)
