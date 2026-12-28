@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// ゴール画面（試作の 3 画面目）。かかった時間と、きのうの自分との差を見せる。
+/// ゴール画面（試作の 3 画面目）。かかった時間と、前に走った日の自分との差を見せる。
 /// 出す文は `GoalSummary`（View の外の純粋な型）が決める。
 struct GoalView: View {
     let summary: GoalSummary
@@ -72,14 +72,23 @@ struct GoalView: View {
 #if DEBUG
 #Preview("きのうより はやい") {
     GoalView(
-        summary: GoalSummary(childName: "はると", todayMinutes: 22, differenceFromYesterday: -2, goalsThisWeek: 4),
+        summary: GoalSummary(childName: "はると", todayMinutes: 22, differenceFromPrevious: -2, goalsThisWeek: 4),
+        onBackToRace: {}
+    )
+}
+
+#Preview("やすみの あと") {
+    GoalView(
+        summary: GoalSummary(
+            childName: "はると", todayMinutes: 22, differenceFromPrevious: -2, goalsThisWeek: 1, isPreviousYesterday: false
+        ),
         onBackToRace: {}
     )
 }
 
 #Preview("はじめての日") {
     GoalView(
-        summary: GoalSummary(childName: "はると", todayMinutes: 31, differenceFromYesterday: nil, goalsThisWeek: 1),
+        summary: GoalSummary(childName: "はると", todayMinutes: 31, differenceFromPrevious: nil, goalsThisWeek: 1),
         onBackToRace: {}
     )
 }

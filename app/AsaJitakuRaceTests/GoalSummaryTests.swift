@@ -17,7 +17,7 @@ private func at(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 0, _ minute
 
 struct GoalTextTests {
     private func summary(minutes: Int? = 22, difference: Int? = nil, goals: Int = 4) -> GoalSummary {
-        GoalSummary(childName: "はると", todayMinutes: minutes, differenceFromYesterday: difference, goalsThisWeek: goals)
+        GoalSummary(childName: "はると", todayMinutes: minutes, differenceFromPrevious: difference, goalsThisWeek: goals)
     }
 
     @Test func かかった時間を出す() {
@@ -50,7 +50,18 @@ struct GoalTextTests {
         #expect(summary(difference: 15).comparisonText == "きのうより 15 ふん ゆっくり")
     }
 
-    @Test func きのうが無ければ_差の代わりにあしたの一言を出す() {
+    @Test func 比べた日がきのうでなければ_まえに走った日と言う() {
+        func text(_ difference: Int) -> String {
+            GoalSummary(
+                childName: "はると", todayMinutes: 22, differenceFromPrevious: difference, goalsThisWeek: 1, isPreviousYesterday: false
+            ).comparisonText
+        }
+        #expect(text(-2) == "まえに はしった日より 2 ふん はやい")
+        #expect(text(1) == "まえに はしった日と だいたい おなじ")
+        #expect(text(4) == "まえに はしった日より 4 ぷん ゆっくり")
+    }
+
+    @Test func 比べる日が無ければ_差の代わりにあしたの一言を出す() {
         #expect(summary(difference: nil).comparisonText == "あしたは きょうの じぶんと くらべよう")
     }
 
@@ -125,10 +136,37 @@ struct GoalSummaryFromRecordsTests {
 
         let summary = GoalSummary(child: child, now: at(2027, 1, 1, 7, 32), calendar: tokyo)
 
-        #expect(summary == GoalSummary(childName: "はると", todayMinutes: 22, differenceFromYesterday: -2, goalsThisWeek: 2))
+        #expect(summary == GoalSummary(childName: "はると", todayMinutes: 22, differenceFromPrevious: -2, goalsThisWeek: 2))
     }
 
-    @Test func きのうゴールしていなければ比べず_回数にも入れない() throws {
+    @Test func 月曜のゴールは_土日を飛ばして金曜の自分と比べる() throws {
+        let container = try makeContainer()
+        // 2026-12-25 は金曜、12-28 は月曜
+        let child = try makeChild(in: container.mainContext, runs: [
+            (day: at(2026, 12, 25), startedAt: at(2026, 12, 25, 6, 50), goalAt: at(2026, 12, 25, 7, 20)),
+            (day: at(2026, 12, 28), startedAt: at(2026, 12, 28, 6, 50), goalAt: at(2026, 12, 28, 7, 15)),
+        ])
+
+        let summary = GoalSummary(child: child, now: at(2026, 12, 28, 7, 15), calendar: tokyo)
+
+        #expect(summary.comparisonText == "まえに はしった日より 5 ふん はやい")
+        #expect(summary.goalsThisWeek == 1)
+    }
+
+    @Test func ゴールしていない日は飛ばして_その前にゴールした日と比べる() throws {
+        let container = try makeContainer()
+        let child = try makeChild(in: container.mainContext, runs: [
+            (day: at(2026, 12, 21), startedAt: at(2026, 12, 21, 6, 50), goalAt: at(2026, 12, 21, 7, 14)),
+            (day: at(2026, 12, 22), startedAt: at(2026, 12, 22, 6, 50), goalAt: nil),
+            (day: at(2026, 12, 23), startedAt: at(2026, 12, 23, 6, 50), goalAt: at(2026, 12, 23, 7, 20)),
+        ])
+
+        let summary = GoalSummary(child: child, now: at(2026, 12, 23, 7, 20), calendar: tokyo)
+
+        #expect(summary.comparisonText == "まえに はしった日より 6 ぷん ゆっくり")
+    }
+
+    @Test func ほかにゴールした日が無ければ比べず_始めただけの日は回数にも入れない() throws {
         let container = try makeContainer()
         let child = try makeChild(in: container.mainContext, runs: [
             (day: at(2026, 12, 22), startedAt: at(2026, 12, 22, 6, 50), goalAt: nil),
@@ -138,7 +176,7 @@ struct GoalSummaryFromRecordsTests {
         let summary = GoalSummary(child: child, now: at(2026, 12, 23, 7, 20), calendar: tokyo)
 
         #expect(summary.todayMinutes == 30)
-        #expect(summary.differenceFromYesterday == nil)
+        #expect(summary.differenceFromPrevious == nil)
         #expect(summary.goalsThisWeek == 1)
     }
 

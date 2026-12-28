@@ -164,7 +164,7 @@ struct DepartureTests {
     }
 }
 
-// MARK: - かかった時間と、きのうの自分との差
+// MARK: - かかった時間と、前に走った日の自分との差
 
 struct ElapsedTests {
     @Test func かかった時間は分で四捨五入() {
@@ -182,15 +182,15 @@ struct ElapsedTests {
         #expect(RaceCalculator.elapsedMinutes(startedAt: at(2026, 12, 21, 7, 0), goalAt: nil) == nil)
     }
 
-    @Test func きのうの自分との差_マイナスならきのうより早い() {
-        #expect(RaceCalculator.differenceFromYesterday(todayMinutes: 24, yesterdayMinutes: 26) == -2)
-        #expect(RaceCalculator.differenceFromYesterday(todayMinutes: 30, yesterdayMinutes: 26) == 4)
-        #expect(RaceCalculator.differenceFromYesterday(todayMinutes: 26, yesterdayMinutes: 26) == 0)
+    @Test func 前に走った日の自分との差_マイナスなら前より早い() {
+        #expect(RaceCalculator.differenceFromPrevious(todayMinutes: 24, previousMinutes: 26) == -2)
+        #expect(RaceCalculator.differenceFromPrevious(todayMinutes: 30, previousMinutes: 26) == 4)
+        #expect(RaceCalculator.differenceFromPrevious(todayMinutes: 26, previousMinutes: 26) == 0)
     }
 
-    @Test func きのうの記録が無ければ差は無い() {
-        #expect(RaceCalculator.differenceFromYesterday(todayMinutes: 24, yesterdayMinutes: nil) == nil)
-        #expect(RaceCalculator.differenceFromYesterday(todayMinutes: nil, yesterdayMinutes: 26) == nil)
+    @Test func 前の記録が無ければ差は無い() {
+        #expect(RaceCalculator.differenceFromPrevious(todayMinutes: 24, previousMinutes: nil) == nil)
+        #expect(RaceCalculator.differenceFromPrevious(todayMinutes: nil, previousMinutes: 26) == nil)
     }
 }
 
@@ -203,25 +203,33 @@ struct DayRecordSelectionTests {
     @Test func きょうの記録ときのうの記録を選ぶ() {
         let now = at(2026, 12, 21, 7, 0)
         #expect(RaceCalculator.record(on: now, in: [dec20, dec21], calendar: tokyo) == dec21)
-        #expect(RaceCalculator.yesterdayRecord(now: now, in: [dec20, dec21], calendar: tokyo) == dec20)
+        #expect(RaceCalculator.previousRecord(now: now, in: [dec20, dec21], calendar: tokyo) == dec20)
     }
 
     @Test func 日付が変わると_きょうの記録は無く_前日はきのうになる() {
         let afterMidnight = at(2026, 12, 22, 0, 5)
         #expect(RaceCalculator.record(on: afterMidnight, in: [dec20, dec21], calendar: tokyo) == nil)
-        #expect(RaceCalculator.yesterdayRecord(now: afterMidnight, in: [dec20, dec21], calendar: tokyo) == dec21)
+        #expect(RaceCalculator.previousRecord(now: afterMidnight, in: [dec20, dec21], calendar: tokyo) == dec21)
     }
 
-    @Test func きのうの記録が無ければ無い() {
+    @Test func きのうの記録が無ければ_いちばん新しい前の日を選ぶ() {
         let now = at(2026, 12, 23, 7, 0)
-        #expect(RaceCalculator.yesterdayRecord(now: now, in: [dec20, dec21], calendar: tokyo) == nil)
+        #expect(RaceCalculator.previousRecord(now: now, in: [dec21, dec20], calendar: tokyo) == dec21)
+        #expect(!RaceCalculator.isYesterday(dec21.day, now: now, calendar: tokyo))
+        #expect(RaceCalculator.isYesterday(dec21.day, now: at(2026, 12, 22, 0, 5), calendar: tokyo))
+    }
+
+    @Test func さかのぼるのは7日前まで_きょうの記録とは比べない() {
+        #expect(RaceCalculator.previousRecord(now: at(2026, 12, 27, 23, 59), in: [dec20], calendar: tokyo) == dec20)
+        #expect(RaceCalculator.previousRecord(now: at(2026, 12, 28, 0, 0), in: [dec20], calendar: tokyo) == nil)
+        #expect(RaceCalculator.previousRecord(now: at(2026, 12, 20, 7, 0), in: [dec20], calendar: tokyo) == nil)
     }
 
     @Test func 月末と年末をまたいでも前の日がきのう() {
         let nov30 = StubRecord(day: tokyo.startOfDay(for: at(2026, 11, 30, 12, 0)), label: "11/30")
         let dec31 = StubRecord(day: tokyo.startOfDay(for: at(2026, 12, 31, 12, 0)), label: "12/31")
-        #expect(RaceCalculator.yesterdayRecord(now: at(2026, 12, 1, 7, 0), in: [nov30, dec31], calendar: tokyo) == nov30)
-        #expect(RaceCalculator.yesterdayRecord(now: at(2027, 1, 1, 7, 0), in: [nov30, dec31], calendar: tokyo) == dec31)
+        #expect(RaceCalculator.previousRecord(now: at(2026, 12, 1, 7, 0), in: [nov30, dec31], calendar: tokyo) == nov30)
+        #expect(RaceCalculator.previousRecord(now: at(2027, 1, 1, 7, 0), in: [nov30, dec31], calendar: tokyo) == dec31)
     }
 
     @Test func 前日の済みはきょうの進み具合に残らず_前日のかかった時間は比較に使える() {
@@ -239,7 +247,7 @@ struct DayRecordSelectionTests {
         let progress = RaceCalculator.progress(taskIDs: [task.id], doneTaskIDs: today?.doneTaskIDs ?? [])
         #expect(progress.done == 0)
 
-        let previous = RaceCalculator.yesterdayRecord(now: now, in: [yesterday], calendar: tokyo)
+        let previous = RaceCalculator.previousRecord(now: now, in: [yesterday], calendar: tokyo)
         let previousMinutes = RaceCalculator.elapsedMinutes(startedAt: previous?.startedAt, goalAt: previous?.goalAt)
         #expect(previousMinutes == 26)
     }
