@@ -82,7 +82,7 @@ struct RaceFlowTests {
 
         flow.finishPreparation(of: haruto)
 
-        let summary = GoalSummary(childName: "はると", todayMinutes: 22, differenceFromYesterday: nil, goalsThisWeek: 1)
+        let summary = GoalSummary(childName: "はると", todayMinutes: 22, differenceFromPrevious: nil, goalsThisWeek: 1)
         #expect(flow.path == [.preparation(haruto.persistentModelID), .goal(summary)])
 
         flow.backToRace()

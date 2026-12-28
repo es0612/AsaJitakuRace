@@ -1,6 +1,6 @@
 import Foundation
 
-/// 自分のペースに対して、今どうか。きょうだいとの順位は出さない（比べる相手はきのうの自分）。
+/// 自分のペースに対して、今どうか。きょうだいとの順位は出さない（比べる相手は前に走った日の自分）。
 enum PaceStatus: Equatable, Sendable {
     /// まだ始めていない
     case notStarted
@@ -97,7 +97,7 @@ enum RaceCalculator {
         return calendar.date(byAdding: .minute, value: minuteOfDay, to: start) ?? start
     }
 
-    // MARK: かかった時間と、きのうの自分との差
+    // MARK: かかった時間と、前に走った日の自分との差
 
     /// かかった時間（分、四捨五入）。ゴールが始めた時刻より前なら 0。
     static func elapsedMinutes(startedAt: Date, goalAt: Date) -> Int {
@@ -111,10 +111,10 @@ enum RaceCalculator {
         return elapsedMinutes(startedAt: startedAt, goalAt: goalAt)
     }
 
-    /// きのうの自分との差（分）。マイナスならきのうより早い。どちらかが無ければ nil。
-    static func differenceFromYesterday(todayMinutes: Int?, yesterdayMinutes: Int?) -> Int? {
-        guard let todayMinutes, let yesterdayMinutes else { return nil }
-        return todayMinutes - yesterdayMinutes
+    /// 前に走った日の自分との差（分）。マイナスなら前より早い。どちらかが無ければ nil。
+    static func differenceFromPrevious(todayMinutes: Int?, previousMinutes: Int?) -> Int? {
+        guard let todayMinutes, let previousMinutes else { return nil }
+        return todayMinutes - previousMinutes
     }
 
     // MARK: 今週のゴール回数
@@ -136,10 +136,20 @@ enum RaceCalculator {
         records.first { calendar.isDate($0.day, inSameDayAs: date) }
     }
 
-    /// `now` の前の日の記録（月末・年末をまたいでも前の日）。無ければ nil。
-    static func yesterdayRecord<Record: DayRecording>(now: Date, in records: [Record], calendar: Calendar) -> Record? {
+    /// 比べる相手をさかのぼる日数。長い休みの後に、ずっと前の自分とは比べない（#18）
+    static let previousRecordDays = 7
+
+    /// `now` の日より前の 7 日以内で、いちばん新しい記録（月末・年末をまたいでも数える）。無ければ nil。
+    /// 土日や休みの日を挟んでも、前に走った日と比べられるようにする（#18）
+    static func previousRecord<Record: DayRecording>(now: Date, in records: [Record], calendar: Calendar) -> Record? {
         let today = calendar.startOfDay(for: now)
-        guard let yesterday = calendar.date(byAdding: .day, value: -1, to: today) else { return nil }
-        return record(on: yesterday, in: records, calendar: calendar)
+        guard let oldest = calendar.date(byAdding: .day, value: -previousRecordDays, to: today) else { return nil }
+        return records.filter { $0.day >= oldest && $0.day < today }.max { $0.day < $1.day }
+    }
+
+    /// `day` が、`now` の前の日か
+    static func isYesterday(_ day: Date, now: Date, calendar: Calendar) -> Bool {
+        guard let yesterday = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: now)) else { return false }
+        return calendar.isDate(day, inSameDayAs: yesterday)
     }
 }

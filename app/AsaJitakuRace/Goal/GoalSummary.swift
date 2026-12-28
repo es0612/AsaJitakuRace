@@ -1,19 +1,22 @@
 import Foundation
 
 /// ゴール画面に出すもの。SwiftData と時計を使わずにテストできるようにしている。
-/// きょうだいの順位は持たない。比べる相手はきのうの自分だけ（Shinya 判断 2026-12-19）。
+/// きょうだいの順位は持たない。比べる相手は自分だけ（Shinya 判断 2026-12-19）。
+/// きのう走っていなければ、7 日以内で最後にゴールした日の自分と比べる（#18、Shinya 判断 2026-12-28）。
 struct GoalSummary: Hashable, Sendable {
     let childName: String
     /// きょうのかかった時間（分）。記録が無ければ nil
     let todayMinutes: Int?
-    /// きのうの自分との差（分）。マイナスならきのうより早い。比べられなければ nil
-    let differenceFromYesterday: Int?
+    /// 前にゴールした日の自分との差（分）。マイナスなら前より早い。比べられなければ nil
+    let differenceFromPrevious: Int?
     /// 今週（月曜始まり）ゴールした日の数
     let goalsThisWeek: Int
+    /// 比べた日がきのうか。false なら、それより前の日（一言の「きのう」を言い換える）
+    var isPreviousYesterday = true
 
     /// 今週の目安の回数（学校・園のある月曜から金曜の 5 日）
     static let weeklyTarget = 5
-    /// きのうよりおそくても、この分数までは「だいたい おなじ」と言う
+    /// 前よりおそくても、この分数までは「だいたい おなじ」と言う
     static let aboutSameMinutes = 2
 
     /// 大きく出す一言
@@ -25,14 +28,15 @@ struct GoalSummary: Hashable, Sendable {
         return todayMinutes > 0 ? Self.minutesText(todayMinutes) : "1 ぷん いない"
     }
 
-    /// きのうの自分との差（例「きのうより 2 ふん はやい」）。おそかった日も責めない言い方にする
+    /// 前の自分との差（例「きのうより 2 ふん はやい」「まえに はしった日より 2 ふん はやい」）。おそかった日も責めない言い方にする
     var comparisonText: String {
-        guard let difference = differenceFromYesterday else {
+        guard let difference = differenceFromPrevious else {
             return "あしたは きょうの じぶんと くらべよう"
         }
-        if difference < 0 { return "きのうより \(Self.minutesText(-difference)) はやい" }
-        if difference <= Self.aboutSameMinutes { return "きのうと だいたい おなじ" }
-        return "きのうより \(Self.minutesText(difference)) ゆっくり"
+        let previous = isPreviousYesterday ? "きのう" : "まえに はしった日"
+        if difference < 0 { return "\(previous)より \(Self.minutesText(-difference)) はやい" }
+        if difference <= Self.aboutSameMinutes { return "\(previous)と だいたい おなじ" }
+        return "\(previous)より \(Self.minutesText(difference)) ゆっくり"
     }
 
     /// 今週のゴール回数（例「こんしゅうの ゴール 4 回 / 5 回」）。土日も走って目安を超えたら、分母も合わせて増やす
@@ -56,20 +60,23 @@ extension GoalSummary {
     /// 子どもの記録から、`now` の日のゴールを作る。計算は `RaceCalculator`（#2）が行う
     init(child: Child, now: Date, calendar: Calendar) {
         let today = RaceCalculator.record(on: now, in: child.records, calendar: calendar)
-        let yesterday = RaceCalculator.yesterdayRecord(now: now, in: child.records, calendar: calendar)
+        // 始めただけの日は飛ばして、その前にゴールした日と比べる
+        let finished = child.records.filter { RaceCalculator.elapsedMinutes(startedAt: $0.startedAt, goalAt: $0.goalAt) != nil }
+        let previous = RaceCalculator.previousRecord(now: now, in: finished, calendar: calendar)
         let todayMinutes = RaceCalculator.elapsedMinutes(startedAt: today?.startedAt, goalAt: today?.goalAt)
         self.init(
             childName: child.name,
             todayMinutes: todayMinutes,
-            differenceFromYesterday: RaceCalculator.differenceFromYesterday(
+            differenceFromPrevious: RaceCalculator.differenceFromPrevious(
                 todayMinutes: todayMinutes,
-                yesterdayMinutes: RaceCalculator.elapsedMinutes(startedAt: yesterday?.startedAt, goalAt: yesterday?.goalAt)
+                previousMinutes: RaceCalculator.elapsedMinutes(startedAt: previous?.startedAt, goalAt: previous?.goalAt)
             ),
             goalsThisWeek: RaceCalculator.goalsThisWeek(
                 goalDays: child.records.filter { $0.goalAt != nil }.map(\.day),
                 now: now,
                 calendar: calendar
-            )
+            ),
+            isPreviousYesterday: previous.map { RaceCalculator.isYesterday($0.day, now: now, calendar: calendar) } ?? true
         )
     }
 }
