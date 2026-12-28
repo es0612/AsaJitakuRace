@@ -1,0 +1,135 @@
+# あさじたくレース: App Store に出す文と申告の案
+
+- 作った日: 2026-12-28。状態: 案。App Store Connect（ASC）にはまだ何も入れていない
+- 元にしたもの: main の c7a5830 のコードと `docs/concept.md`。アプリ ID 6852593834、Bundle ID com.asapapalab.AsaJitakuRace
+- ページの公開・ASC への入力・審査への提出は、それぞれ先に shinya の OK をもらう
+- 形は、さかいめ（es0612/Sakaime の `docs/store/`）にそろえた
+
+## 1. 名前・サブタイトル・カテゴリ
+
+| 項目 | 案 | 字数（上限） |
+| --- | --- | --- |
+| 名前 | あさじたくレース - 朝の支度を見える化 | 20（30） |
+| サブタイトル | きょうだいの「あと何こ」を1画面で | 17（30） |
+| 1 番目のカテゴリ | ライフスタイル | — |
+| 2 番目のカテゴリ | 教育 | — |
+| 価格 | 無料（広告・アプリ内課金なし） | — |
+| 端末 | iPhone と iPad（iOS 18 以上） | — |
+
+ホーム画面の名前は「あさじたくレース」のまま。「子ども向け」カテゴリには入れない案（ふわふわシマエナガと同じ）。設定と購入の判断は大人がするアプリのため。
+
+## 2. プロモーション用テキスト（170 字まで。今 82 字）
+
+「早くして」を、画面に代わってもらいませんか。やることの残りと、家を出るまでの時間が、きょうだい全員分ならんで見えます。比べる相手はきのうの自分。順位は出しません。
+
+## 3. 説明文（4000 字まで。今 629 字）
+
+朝の7時台。「着替えた？」「歯みがきは？」「もう出るよ」。
+毎朝同じ声かけに、少し疲れていませんか。
+
+あさじたくレースは、子どもが自分の残りを見て動けるようにする、朝の支度のアプリです。iPadやiPhoneをリビングに置いて使えます。
+
+【きょうだい全員が、1つの画面に】
+1人ずつの進み具合が、色のちがう棒で並びます。「あと3こ」と、家を出るまでの残り時間が、離れていても見えます。
+
+【順位は出しません】
+比べるのは、自分のペースと、きのうの自分だけ。始める時刻と準備の時間は、子どもごとに決められます。年下の子が毎日負けてしまうことはありません。
+
+【使い方】
+1. 大人が、子どもの名前・やること・始める時刻・家を出る時刻を決める
+2. 朝、子どもが自分の名前を押す
+3. 終わったものを1つずつ押す
+4. 全部できたらゴール。かかった時間と、きのうの自分との差が出る
+
+【子どもが使いやすいように】
+・子どもの画面は、ひらがな中心の大きな文字
+・押し間違えても、もう一度押せば戻せます
+・設定は、足し算に答えてから開きます
+・朝の支度の間は、画面が自動で消えません
+
+【知っておいてほしいこと】
+・登録できる子どもは3人までです。1人でも使えます
+・1台の画面を家族で見る形です。ほかの端末とは記録を合わせられません
+・音や通知は出しません
+・通信はしません。名前も記録も端末の中だけに残ります
+・広告、アプリ内課金、アカウント登録はありません
+
+## 4. キーワード（100 字まで、カンマ区切り。今 93 字）
+
+子供,準備,身支度,朝ごはん,着替え,歯磨き,登校,登園,小学生,幼児,保育園,幼稚園,やること,リスト,タイマー,時間,習慣,声かけ,家族,兄弟,育児,お支度ボード,チェック表,早起き
+
+## 5. スクリーンショット（まだ撮っていない）
+
+今夜からの改善（下の 6）が main に入ってから、さかいめと同じ `screenshots` ワークフローで撮る。必要な大きさは iPhone 6.9 インチと iPad 13 インチ。
+
+| 順 | 一言の案 | 画面 |
+| --- | --- | --- |
+| 1 | きょうだいの「あと何こ」が1画面に | きょうのレース（3人） |
+| 2 | 終わったら、自分で押す | じゅんび |
+| 3 | くらべるのは、きのうの自分 | ゴール |
+| 4 | やることも時刻も、子どもごとに | 設定（子どもを直す） |
+
+## 6. 夜間の改善が入ったら直す所
+
+この案は、今の main でできることだけを書いた。次のイシューが main に入ったら書き足す。
+
+| イシュー | 直す所 |
+| --- | --- |
+| #14 全部戻したら始めた時刻も消す | ページの「よくある質問」に「さわっただけで始まってしまった」を足し、押したものを全部戻せば始める前に戻ることを書く |
+| #18 7 日以内の前にゴールした日と比べる | 「きのうの自分」を「前の自分」に広げる。プロモーション・説明文・画像の一言・ページの「きのうとの差が出ない」・審査メモ |
+
+## 7. 年齢区分の質問の答え（案）
+
+暴力・性的な内容・ギャンブル・Web の自由な閲覧・ユーザー同士のやりとり・位置情報の共有・広告・課金は、どれも「なし／いいえ」。保護者による制限の機能（ペアレンタルコントロール）も「いいえ」。設定の前の足し算は、子どもの見る内容を制限するものではないため。見込みは 4+。子どもの名前は端末の中だけで、外に出ない。
+
+## 8. App のプライバシー
+
+「データを収集していない」。通信も計測も外部の SDK も無い。`app/AsaJitakuRace/PrivacyInfo.xcprivacy` とも合う。
+
+## 9. URL（まだ公開していない）
+
+| 項目 | 公開したときの URL |
+| --- | --- |
+| サポート | https://es0612.github.io/AsaJitakuRace/ |
+| プライバシーポリシー | https://es0612.github.io/AsaJitakuRace/privacy-policy.html |
+
+元のファイルは `docs/store/site/`。公開は、この中身だけを `gh-pages` ブランチに置く（このリポジトリは公開なので、さかいめと同じ形でできる）。ポリシーの制定日は、公開する日に合わせて直す。
+
+## 10. 配信の設定（案。さかいめにそろえた）
+
+| 項目 | 案 |
+| --- | --- |
+| 配信する国 | 中国本土を外した全部（画面は日本語だけ） |
+| 公開のしかた | 審査に通った後、手動で公開 |
+| 第三者のコンテンツ | 含まない |
+| 著作権 | 2026 AsaPapaLab |
+| サインイン | 不要 |
+| Mac・Vision Pro での配信 | しない |
+| 版 | 1.0。今の TestFlight は 0.1.0 (2) なので、出す前に版とビルド番号を上げて作り直す |
+
+## 11. 出す前に決めること
+
+- 「子ども向け」カテゴリに入れないこと。おすすめは入れない。入れると、対象年齢の設定と、子ども向けの決まりの審査が加わる。
+- iPad にも出す案にした（リビングに置く使い方が中心のため）。iPad のスクリーンショットも要る。今の版の iPad での見え方は、まだ確かめていない。
+- 最初の版は無料で、課金は入れない案にした（今のコードに課金が無いため）。`docs/concept.md` の「売り方（仮）」の買い切りは、出した後に決める。
+
+## 12. 審査のためのメモ
+
+さかいめと同じく、最初から使い方を入れておく。実機の画面収録も付ける案にする。
+
+> Asajitaku Race (あさじたくレース, "morning routine race") shows how far each child in a family has got with their morning routine, on one shared screen. Adults set it up, and children tap each task when it is done. No sign-in is needed.
+>
+> How to use:
+> 1. On first launch, tap "こどもを とうろくする" (register a child). Settings opens directly because no child is registered yet.
+> 2. Set "家を出る時刻" (time to leave), then tap "子どもを足す" (add a child). Enter any name, tap a few templates under "ひな形から足す" (add from templates), and tap "保存" (save). Close settings.
+> 3. On the main screen, tap the child's row, then tap each task. Tapping again undoes it.
+> 4. When every task is done, the goal screen shows the elapsed time and the difference from yesterday. On the first day there is nothing to compare, so a message about tomorrow is shown.
+> 5. After a child is registered, the gear button asks an addition question before opening settings.
+>
+> There is no ranking between children. Each child is compared only with their own planned pace and their own previous day.
+>
+> The screen is kept awake only from 30 minutes before the earliest start time until 15 minutes after the time to leave, and stops once every child has finished.
+>
+> Privacy: The app makes no network connections. Children's names, tasks, and records stay on the device and are never sent to the developer or anyone else. The app is not submitted to the Kids category.
+>
+> External services: None. The app uses only Apple frameworks (SwiftUI and SwiftData). There are no third-party SDKs, servers, analytics, ads, in-app purchases, or AI services. The app works the same in every region, and its interface is in Japanese.
