@@ -1,8 +1,8 @@
 # あさじたくレース: App Store に出す文と申告の案
 
-- 作った日: 2026-12-28。状態: 案。App Store Connect（ASC）にはまだ何も入れていない
-- 元にしたもの: main の c7a5830 のコードと `docs/concept.md`。アプリ ID 6852593834、Bundle ID com.asapapalab.AsaJitakuRace
-- ページの公開・ASC への入力・審査への提出は、それぞれ先に shinya の OK をもらう
+- 作った日: 2026-12-28。2026-12-29 に夜間の改善（#14・#18）に合わせて直した。状態: ページは公開、文は案。App Store Connect（ASC）にはまだ何も入れていない
+- 元にしたもの: main の 1b1d4ff のコードと `docs/concept.md`。アプリ ID 6852593834、Bundle ID com.asapapalab.AsaJitakuRace
+- ページの公開は 2026-12-28 に shinya がカードで OK。ASC への入力と審査への提出は、それぞれ先に shinya の OK をもらう
 - 形は、さかいめ（es0612/Sakaime の `docs/store/`）にそろえた
 
 ## 1. 名前・サブタイトル・カテゴリ
@@ -18,11 +18,11 @@
 
 ホーム画面の名前は「あさじたくレース」のまま。「子ども向け」カテゴリには入れない案（ふわふわシマエナガと同じ）。設定と購入の判断は大人がするアプリのため。
 
-## 2. プロモーション用テキスト（170 字まで。今 82 字）
+## 2. プロモーション用テキスト（170 字まで。今 81 字）
 
-「早くして」を、画面に代わってもらいませんか。やることの残りと、家を出るまでの時間が、きょうだい全員分ならんで見えます。比べる相手はきのうの自分。順位は出しません。
+「早くして」を、画面に代わってもらいませんか。やることの残りと、家を出るまでの時間が、きょうだい全員分ならんで見えます。比べる相手は、前の自分。順位は出しません。
 
-## 3. 説明文（4000 字まで。今 629 字）
+## 3. 説明文（4000 字まで。今 635 字）
 
 朝の7時台。「着替えた？」「歯みがきは？」「もう出るよ」。
 毎朝同じ声かけに、少し疲れていませんか。
@@ -33,13 +33,13 @@
 1人ずつの進み具合が、色のちがう棒で並びます。「あと3こ」と、家を出るまでの残り時間が、離れていても見えます。
 
 【順位は出しません】
-比べるのは、自分のペースと、きのうの自分だけ。始める時刻と準備の時間は、子どもごとに決められます。年下の子が毎日負けてしまうことはありません。
+比べるのは、自分のペースと、前に走った日の自分だけ。始める時刻と準備の時間は、子どもごとに決められます。年下の子が毎日負けてしまうことはありません。
 
 【使い方】
 1. 大人が、子どもの名前・やること・始める時刻・家を出る時刻を決める
 2. 朝、子どもが自分の名前を押す
 3. 終わったものを1つずつ押す
-4. 全部できたらゴール。かかった時間と、きのうの自分との差が出る
+4. 全部できたらゴール。かかった時間と、前に走った日の自分との差が出る
 
 【子どもが使いやすいように】
 ・子どもの画面は、ひらがな中心の大きな文字
@@ -60,23 +60,21 @@
 
 ## 5. スクリーンショット（まだ撮っていない）
 
-今夜からの改善（下の 6）が main に入ってから、さかいめと同じ `screenshots` ワークフローで撮る。必要な大きさは iPhone 6.9 インチと iPad 13 インチ。
+夜間の改善（下の 6）は main に入った。さかいめと同じ `screenshots` ワークフローで撮る。必要な大きさは iPhone 6.9 インチと iPad 13 インチ。
 
 | 順 | 一言の案 | 画面 |
 | --- | --- | --- |
 | 1 | きょうだいの「あと何こ」が1画面に | きょうのレース（3人） |
 | 2 | 終わったら、自分で押す | じゅんび |
-| 3 | くらべるのは、きのうの自分 | ゴール |
+| 3 | くらべるのは、前の自分 | ゴール |
 | 4 | やることも時刻も、子どもごとに | 設定（子どもを直す） |
 
-## 6. 夜間の改善が入ったら直す所
+## 6. 夜間の改善に合わせて直した所（2026-12-29）
 
-この案は、今の main でできることだけを書いた。次のイシューが main に入ったら書き足す。
-
-| イシュー | 直す所 |
+| イシュー | 直した所 |
 | --- | --- |
-| #14 全部戻したら始めた時刻も消す | ページの「よくある質問」に「さわっただけで始まってしまった」を足し、押したものを全部戻せば始める前に戻ることを書く |
-| #18 7 日以内の前にゴールした日と比べる | 「きのうの自分」を「前の自分」に広げる。プロモーション・説明文・画像の一言・ページの「きのうとの差が出ない」・審査メモ |
+| #14 全部戻したら始めた時刻も消す | ページの「よくある質問」に「さわっただけで始まってしまった」を足した |
+| #18 7 日以内の前にゴールした日と比べる | 「きのうの自分」を「前の自分」に広げた。プロモーション・説明文・画像の一言・ページの使い方と「前の日との差が出ない」・審査メモ |
 
 ## 7. 年齢区分の質問の答え（案）
 
@@ -86,14 +84,14 @@
 
 「データを収集していない」。通信も計測も外部の SDK も無い。`app/AsaJitakuRace/PrivacyInfo.xcprivacy` とも合う。
 
-## 9. URL（まだ公開していない）
+## 9. URL（2026-12-29 に公開）
 
-| 項目 | 公開したときの URL |
+| 項目 | URL |
 | --- | --- |
 | サポート | https://es0612.github.io/AsaJitakuRace/ |
 | プライバシーポリシー | https://es0612.github.io/AsaJitakuRace/privacy-policy.html |
 
-元のファイルは `docs/store/site/`。公開は、この中身だけを `gh-pages` ブランチに置く（このリポジトリは公開なので、さかいめと同じ形でできる）。ポリシーの制定日は、公開する日に合わせて直す。
+元のファイルは `docs/store/site/`。公開しているのは `gh-pages` ブランチに置いた同じ中身。直すときは、両方をそろえる。
 
 ## 10. 配信の設定（案。さかいめにそろえた）
 
@@ -123,10 +121,10 @@
 > 1. On first launch, tap "こどもを とうろくする" (register a child). Settings opens directly because no child is registered yet.
 > 2. Set "家を出る時刻" (time to leave), then tap "子どもを足す" (add a child). Enter any name, tap a few templates under "ひな形から足す" (add from templates), and tap "保存" (save). Close settings.
 > 3. On the main screen, tap the child's row, then tap each task. Tapping again undoes it.
-> 4. When every task is done, the goal screen shows the elapsed time and the difference from yesterday. On the first day there is nothing to compare, so a message about tomorrow is shown.
+> 4. When every task is done, the goal screen shows the elapsed time and the difference from the last day the child finished within the past 7 days (yesterday, if they finished then). If there is no such day, for example on first use, a message about tomorrow is shown instead.
 > 5. After a child is registered, the gear button asks an addition question before opening settings.
 >
-> There is no ranking between children. Each child is compared only with their own planned pace and their own previous day.
+> There is no ranking between children. Each child is compared only with their own planned pace and their own earlier days.
 >
 > The screen is kept awake only from 30 minutes before the earliest start time until 15 minutes after the time to leave, and stops once every child has finished.
 >
