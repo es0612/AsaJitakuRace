@@ -25,4 +25,9 @@ struct BundleResourcesTests {
     @Test func declaresNoNonExemptEncryption() {
         #expect(Bundle.main.infoDictionary?["ITSAppUsesNonExemptEncryption"] as? Bool == false)
     }
+
+    /// 画面の色は明るい表示の 1 組だけなので、ダークモードの端末でも明るく出す。外すと見出しが背景に溶けて読めない（#34）。
+    @Test func alwaysUsesLightAppearance() {
+        #expect(Bundle.main.infoDictionary?["UIUserInterfaceStyle"] as? String == "Light")
+    }
 }
