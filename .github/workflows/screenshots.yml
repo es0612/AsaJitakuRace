@@ -22,14 +22,18 @@ concurrency:
 jobs:
   shoot:
     if: github.ref_name != 'main'
-    # Apple シリコンの Mac は借りられないことがあるので、test.yml と同じく Intel にしている
-    runs-on: macos-26-intel
-    timeout-minutes: 75
+    # Intel（macos-26-intel）では iPhone 17 Pro Max が 1 時間たっても起動しなかった（2026-12-29）。
+    # Apple シリコンの Mac は混むと借りられないことがある。そのときは時間をおいて動かし直す
+    runs-on: macos-26
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
 
       - name: Generate project
         working-directory: app
@@ -50,6 +54,11 @@ jobs:
         working-directory: app
         run: |
           set -o pipefail
+          # 起動し終わらないときに、ジョブの上限まで待ち続けない
+          boot() {
+            xcrun simctl boot "$1"
+            perl -e 'alarm shift; exec @ARGV' 600 xcrun simctl bootstatus "$1" -b | tail -n 5
+          }
           shoot() {
             local kind="$1" prefix="$2" udid
             udid=$(xcrun simctl list devices available -j | python3 -I -c '
@@ -63,14 +72,14 @@ jobs:
           print(found[0]) if found else sys.exit("no simulator: " + sys.argv[1])
           ' "$prefix")
             echo "$kind: $udid"
-            xcrun simctl boot "$udid"
-            xcrun simctl bootstatus "$udid" -b
-            # iPad の上の帯に出る日付も日本語にする
-            xcrun simctl spawn "$udid" defaults write -g AppleLanguages -array ja
-            xcrun simctl spawn "$udid" defaults write -g AppleLocale ja_JP
-            xcrun simctl shutdown "$udid"
-            xcrun simctl boot "$udid"
-            xcrun simctl bootstatus "$udid" -b
+            boot "$udid"
+            # iPad は上の帯に日付が出るので、端末の言葉も日本語にして起動し直す
+            if [ "$kind" = ipad ]; then
+              xcrun simctl spawn "$udid" defaults write -g AppleLanguages -array ja
+              xcrun simctl spawn "$udid" defaults write -g AppleLocale ja_JP
+              xcrun simctl shutdown "$udid"
+              boot "$udid"
+            fi
             xcrun simctl status_bar "$udid" override --time 7:12 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
             xcodebuild test-without-building \
               -project StoreShots.xcodeproj -scheme StoreShots \
