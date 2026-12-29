@@ -86,14 +86,21 @@ jobs:
               -destination "platform=iOS Simulator,id=$udid" \
               -derivedDataPath "$RUNNER_TEMP/dd" \
               -parallel-testing-enabled NO \
-              -resultBundlePath "$RUNNER_TEMP/$kind.xcresult" 2>&1 | tail -n 80
+              -resultBundlePath "$RUNNER_TEMP/$kind.xcresult" > "$RUNNER_TEMP/$kind.log" 2>&1 || result=1
+            grep -E '足し算|error:|Test Case|TEST EXECUTE' "$RUNNER_TEMP/$kind.log" || true
             xcrun simctl shutdown "$udid"
           }
+          result=0
           shoot iphone 'iPhone 17 Pro Max'
           shoot ipad 'iPad Pro 13-inch'
+          exit "$result"
 
+      # 1 枚でも撮れていれば取り出す（途中で止まっても、撮れた分と止まった画面を見られるように）
       - name: Export and compose
+        if: ${{ !cancelled() }}
         run: |
+          missing=0
+          set +e
           for kind in iphone ipad; do
             xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$kind.xcresult" --output-path "$RUNNER_TEMP/$kind"
             mkdir -p "docs/store/screenshots/raw/$kind"
@@ -101,16 +108,20 @@ jobs:
           import json, pathlib, shutil, sys
           source, target = map(pathlib.Path, sys.argv[1:])
           names = {"1-race", "2-preparation", "3-goal", "4-settings"}
+          (target / "failure.png").unlink(missing_ok=True)
           done = set()
           for test in json.loads((source / "manifest.json").read_text()):
               for a in test["attachments"]:
                   name = a["suggestedHumanReadableName"].split("_")[0]
-                  if name in names:
+                  if name in names | {"failure"}:
                       shutil.copy(source / a["exportedFileName"], target / f"{name}.png")
                       done.add(name)
           sys.exit(f"missing: {names - done}" if names - done else 0)
           PY
+            [ "$?" = 0 ] || missing=1
           done
+          [ "$missing" = 0 ] || exit 1
+          set -e
           swift docs/store/screenshots/compose.swift
           sips -g pixelWidth -g pixelHeight -g hasAlpha docs/store/screenshots/i*/*.png
 
@@ -125,6 +136,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Commit images
+        if: ${{ !cancelled() }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

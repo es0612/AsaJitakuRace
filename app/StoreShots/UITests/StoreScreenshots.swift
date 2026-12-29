@@ -26,18 +26,37 @@ final class StoreScreenshots: XCTestCase {
     func testSettings() {
         launch()
         tapButton("label == 'おとなの せってい'")
-        // 足し算を読んで答える（例「17 + 8 は？」）
-        let question = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH 'は？'")).firstMatch
-        XCTAssertTrue(question.waitForExistence(timeout: 10))
-        let numbers = question.label.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
-        XCTAssertEqual(numbers.count, 2)
-        let field = app.textFields["答え"]
-        field.tap()
-        field.typeText(String(numbers.reduce(0, +)))
-        tapButton("label == '設定をひらく'")
+        openSettings()
         tapButton("label CONTAINS '6:50 から 40 分'")
         XCTAssertTrue(app.navigationBars["子どもを直す"].waitForExistence(timeout: 10))
         shoot("4-settings")
+    }
+
+    /// 足し算を読んで答える（例「17 + 8 は？」）。答えがちがうと問題が変わるので、読むところからやり直す
+    @MainActor
+    private func openSettings() {
+        for _ in 1...3 {
+            let question = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH 'は？'")).firstMatch
+            XCTAssertTrue(question.waitForExistence(timeout: 10))
+            let numbers = question.label.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
+            XCTAssertEqual(numbers.count, 2)
+            let answer = String(numbers.reduce(0, +))
+            let field = app.textFields.firstMatch
+            field.tap()
+            field.typeText(answer)
+            print("足し算: \(question.label) 答え: \(answer) 欄: \(String(describing: field.value))")
+            tapButton("label == '設定をひらく'")
+            if app.navigationBars["設定"].waitForExistence(timeout: 10) { return }
+        }
+        fail("設定が開かない")
+    }
+
+    /// 止まったときの画面と、出ている部品の名前を残す
+    @MainActor
+    private func fail(_ message: String) {
+        shoot("failure")
+        let labels = (app.buttons.allElementsBoundByIndex + app.staticTexts.allElementsBoundByIndex).map(\.label)
+        XCTFail("\(message) / 画面: \(labels)")
     }
 
     @MainActor
@@ -52,7 +71,7 @@ final class StoreScreenshots: XCTestCase {
     @MainActor
     private func tapButton(_ predicate: String) {
         let button = app.buttons.matching(NSPredicate(format: predicate)).firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: 10), "ボタンが無い: \(predicate)")
+        guard button.waitForExistence(timeout: 10) else { return fail("ボタンが無い: \(predicate)") }
         button.tap()
     }
 
