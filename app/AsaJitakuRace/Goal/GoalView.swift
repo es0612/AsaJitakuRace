@@ -31,7 +31,7 @@ struct GoalView: View {
             let isCompact = proxy.size.height < 560
             ScrollView {
                 VStack(spacing: 0) {
-                    finishLine(isCompact: isCompact)
+                    finishLine(isCompact: isCompact, sideInset: max(proxy.safeAreaInsets.leading, proxy.safeAreaInsets.trailing))
                     result(isCompact: isCompact)
                         .frame(maxWidth: isWide ? 680 : 560)
                         .padding(.horizontal, 20)
@@ -68,7 +68,7 @@ struct GoalView: View {
 
     // MARK: ゴールの線
 
-    private func finishLine(isCompact: Bool) -> some View {
+    private func finishLine(isCompact: Bool, sideInset: CGFloat) -> some View {
         let runnerSize: CGFloat = isCompact ? 92 : (isWide ? 220 : 148)
         return VStack(spacing: 0) {
             VStack(spacing: isCompact ? 8 : 18) {
@@ -98,6 +98,8 @@ struct GoalView: View {
                 .fill(AppPalette.ink.color)
                 .background(.white)
                 .frame(height: isCompact ? 36 : 52)
+                // 横向きの iPhone でも、帯を画面の端まで届かせる
+                .padding(.horizontal, -sideInset)
         }
         .accessibilityHidden(true)
     }
