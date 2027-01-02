@@ -19,6 +19,9 @@ struct RaceBoardView: View {
     /// 開いている保護者の設定（#10）
     @State private var parentEntry: ParentEntry? = nil
 
+    @ScaledMetric(relativeTo: .largeTitle) private var numberSize: CGFloat = 62
+    @ScaledMetric(relativeTo: .largeTitle) private var wordSize: CGFloat = 26
+
     init(clock: any RaceClock = SystemRaceClock(), calendar: Calendar = .current) {
         self.clock = clock
         self.calendar = calendar
@@ -31,21 +34,17 @@ struct RaceBoardView: View {
             TimelineView(.periodic(from: calendar.startOfDay(for: clock.now), by: 5)) { _ in
                 board(now: clock.now)
             }
-            .background(PreparationPalette.background)
-            .foregroundStyle(PreparationPalette.ink)
+            .foregroundStyle(AppPalette.ink.color)
+            // 「もどる」の名前に使う。レースでは空を広く見せるため、上のバーは出さない
             .navigationTitle("きょうのレース")
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button(action: openSettings) {
-                        Image(systemName: "gearshape")
-                    }
-                    .accessibilityLabel("おとなの せってい")
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: RaceRoute.self) { route in
                 destination(for: route)
             }
         }
+        .tint(AppPalette.ink.color)
+        // 朝の空の画面なので、端末が暗い表示でも明るいまま出す
+        .preferredColorScheme(.light)
         // 朝の間だけ画面を自動で消さない（#25）。じゅんびの画面を出している間も効くよう、NavigationStack の外で見る
         .background {
             TimelineView(.periodic(from: calendar.startOfDay(for: clock.now), by: 5)) { _ in
@@ -99,123 +98,191 @@ struct RaceBoardView: View {
     /// リビングの iPad を離れて見ても読めるように、幅が広いときは大きくする
     private var isWide: Bool { horizontalSizeClass == .regular }
 
+    private var scale: CGFloat { isWide ? 1.6 : 1 }
+
     private func board(now: Date) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: isWide ? 24 : 12) {
-                header(now: now)
-
-                if children.isEmpty {
-                    emptyMessage
-                }
-
-                ForEach(children) { child in
-                    Button {
-                        flow.openPreparation(of: child)
-                    } label: {
-                        RaceLaneRow(lane: RaceLane(child: child, now: now, calendar: calendar), isWide: isWide)
+        let hasMarker = children.contains { RaceLane(child: $0, now: now, calendar: calendar).expectedFraction != nil }
+        return GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: 0) {
+                    VStack(spacing: 0) {
+                        header(now: now)
+                        if children.isEmpty {
+                            emptyMessage
+                        }
+                        VStack(spacing: 10 * scale) {
+                            ForEach(children) { child in
+                                Button {
+                                    flow.openPreparation(of: child)
+                                } label: {
+                                    RaceLaneRow(
+                                        lane: RaceLane(child: child, now: now, calendar: calendar),
+                                        isWide: isWide,
+                                        scale: scale
+                                    )
+                                }
+                                .buttonStyle(PressDimStyle())
+                            }
+                        }
+                        .padding(.bottom, 10 * scale)
                     }
-                    .buttonStyle(.plain)
+                    .background(AppPalette.sky.color)
+
+                    ground(hasMarker: hasMarker)
                 }
+                .frame(minHeight: proxy.size.height)
             }
-            .padding(.horizontal, isWide ? 40 : 18)
-            .padding(.vertical, 14)
+        }
+        // 引っぱったときも、上は空、下は地面に見える
+        .background {
+            VStack(spacing: 0) {
+                AppPalette.sky.color
+                AppPalette.ground.color
+            }
+            .ignoresSafeArea()
         }
     }
+
+    // MARK: 空
 
     private func header(now: Date) -> some View {
-        let clockText = Text(RaceBoardText.clock(now: now, calendar: calendar))
-            .font(.system(isWide ? .largeTitle : .title2, design: .rounded, weight: .heavy))
-        let departureText = households.first.map { household in
-            Text(RaceBoardText.departure(departureMinuteOfDay: household.departureMinuteOfDay, now: now, calendar: calendar))
-                .font(.system(isWide ? .largeTitle : .title2, design: .rounded, weight: .heavy))
-                .foregroundStyle(PreparationPalette.pop)
-        }
-        // 大きい文字で横に収まらないときは縦に並べる
-        return ViewThatFits(in: .horizontal) {
-            HStack {
-                clockText
-                Spacer(minLength: 12)
-                departureText
+        let clockText = RaceBoardText.clock(now: now, calendar: calendar)
+        let departure = households.first?.departureMinuteOfDay
+        return VStack(spacing: 0) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(departure == nil ? "いま" : "でかけるまで")
+                        .font(.system(isWide ? .largeTitle : .title3, design: .rounded, weight: .heavy))
+                    BigNumberText(
+                        text: departure.map { RaceBoardText.minutesLeft(departureMinuteOfDay: $0, now: now, calendar: calendar) } ?? clockText,
+                        numberSize: numberSize * scale,
+                        wordSize: wordSize * scale
+                    )
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(RaceBoardText.headerReading(departureMinuteOfDay: departure, now: now, calendar: calendar))
+                .accessibilityAddTraits(.isHeader)
+
+                Spacer(minLength: 0)
+
+                Button(action: openSettings) {
+                    Image(systemName: "gearshape.fill")
+                        .font(.system(size: 20 * scale, weight: .bold))
+                        .frame(width: 48 * scale, height: 48 * scale)
+                        .background(AppPalette.skyLight.color, in: Circle())
+                        .contentShape(Circle())
+                }
+                .buttonStyle(PressDimStyle())
+                .accessibilityLabel("おとなの せってい")
             }
-            VStack(alignment: .leading, spacing: 4) {
-                clockText
-                departureText
-            }
+            .padding(.horizontal, 18 * scale)
+            .padding(.top, 10)
+
+            MorningSky(
+                progress: MorningSun.progress(
+                    nowMinuteOfDay: calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now),
+                    startMinutesOfDay: children.map(\.startMinuteOfDay),
+                    departureMinuteOfDay: departure
+                ),
+                // 上に大きく今の時刻が出ているときは、太陽には書かない
+                clockText: departure == nil ? "" : clockText,
+                scale: scale
+            )
         }
-        .monospacedDigit()
     }
 
+    // MARK: 地面
+
     @ViewBuilder
+    private func ground(hasMarker: Bool) -> some View {
+        HStack(spacing: 12 * scale) {
+            if hasMarker {
+                Circle()
+                    .strokeBorder(AppPalette.onGround.color, style: StrokeStyle(lineWidth: 2.5 * scale, dash: [4 * scale, 4 * scale]))
+                    .frame(width: 24 * scale, height: 24 * scale)
+                Text("てんせんの まる ＝ いまごろの めやす")
+            } else if !children.isEmpty {
+                Image(systemName: "hand.tap.fill")
+                Text("じぶんの ところを おしてね")
+            }
+        }
+        .font(.system(isWide ? .title2 : .subheadline, design: .rounded, weight: .bold))
+        .foregroundStyle(AppPalette.onGround.color)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 18 * scale)
+        .padding(.vertical, 18 * scale)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(AppPalette.ground.color)
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: はじめての日
+
     private var emptyMessage: some View {
-        Text("こどもが まだ いません")
-            .font(.system(.title3, design: .rounded, weight: .bold))
-        Button(action: openSettings) {
-            Text("こどもを とうろくする")
-                .font(.system(.title2, design: .rounded, weight: .heavy))
-                .foregroundStyle(PreparationPalette.ink)
+        VStack(spacing: 18) {
+            HStack(spacing: 28) {
+                RunnerView(initial: "あ", color: AppPalette.child(named: "blue").color, size: 64)
+                RunnerView(initial: "さ", color: AppPalette.child(named: "orange").color, size: 64, step: 1)
+            }
+            .padding(.bottom, 14)
+            Text("こどもが まだ いません")
+                .font(.system(.title3, design: .rounded, weight: .heavy))
+                .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 12)
-                .frame(maxWidth: .infinity, minHeight: 64)
-                .background(RoundedRectangle(cornerRadius: 18).fill(PreparationPalette.card))
-                .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(PreparationPalette.rowBorder, lineWidth: 2))
-                .contentShape(RoundedRectangle(cornerRadius: 18))
+            Button("こどもを とうろくする", action: openSettings)
+                .buttonStyle(BigButtonStyle())
+            #if DEBUG
+            Button("ためしの データを いれる") {
+                RaceSample.insert(into: context, now: clock.now, calendar: calendar)
+            }
+            .frame(minHeight: 56)
+            #endif
         }
-        .buttonStyle(.plain)
-        #if DEBUG
-        Button("ためしの データを いれる") {
-            RaceSample.insert(into: context, now: clock.now, calendar: calendar)
-        }
-        .frame(minHeight: 56)
-        #endif
+        .padding(24)
+        .frame(maxWidth: .infinity)
+        .background(AppPalette.card.color)
     }
 }
 
-/// 子ども 1 人の行: 色つきの丸・名前・あと N こ・進み具合の棒・自分のペースとの差
+/// 子ども 1 人のコース: 名前・自分のペースとの差・あと N こ・走る子
 private struct RaceLaneRow: View {
     let lane: RaceLane
     let isWide: Bool
+    let scale: CGFloat
 
-    @ScaledMetric(relativeTo: .title2) private var faceSize: CGFloat = 48
+    private var background: Color {
+        switch lane.pace {
+        case .notStarted: AppPalette.skyLight.color
+        case .finished: AppPalette.goalLane.color
+        default: AppPalette.card.color
+        }
+    }
 
     var body: some View {
-        HStack(spacing: isWide ? 24 : 12) {
-            Text(lane.initial)
-                .font(.system(isWide ? .largeTitle : .title2, design: .rounded, weight: .heavy))
-                .foregroundStyle(.white)
-                .frame(width: isWide ? faceSize * 1.7 : faceSize, height: isWide ? faceSize * 1.7 : faceSize)
-                .background(Circle().fill(RacePalette.color(named: lane.colorName)))
-
-            VStack(alignment: .leading, spacing: isWide ? 12 : 6) {
-                // 大きい文字で横に収まらないときは縦に並べる
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .firstTextBaseline) {
-                        nameText
-                        Spacer(minLength: 8)
-                        remainingText
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        nameText
-                        remainingText
-                    }
+        VStack(alignment: .leading, spacing: 4 * scale) {
+            // 大きい文字で横に収まらないときは縦に並べる
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 10 * scale) {
+                    nameText.lineLimit(1)
+                    paceText.lineLimit(1)
+                    Spacer(minLength: 8)
+                    remainingText.lineLimit(1)
                 }
-
-                RaceTrack(
-                    fraction: lane.progress.fraction,
-                    expectedFraction: lane.expectedFraction,
-                    color: RacePalette.color(named: lane.colorName),
-                    height: isWide ? 24 : 14
-                )
-
-                Text(lane.paceText)
-                    .font(.system(isWide ? .title : .headline, design: .rounded, weight: .bold))
-                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 2) {
+                    nameText
+                    paceText
+                    remainingText
+                }
             }
+            .padding(.horizontal, 18 * scale)
+
+            RaceTrackView(lane: lane, scale: scale)
         }
-        .padding(isWide ? 24 : 14)
-        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 18).fill(PreparationPalette.card))
-        .contentShape(RoundedRectangle(cornerRadius: 18))
+        .padding(.top, 14 * scale)
+        .padding(.bottom, 12 * scale)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(background)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(lane.accessibilityLabel)
         .accessibilityAddTraits(.isButton)
@@ -226,61 +293,15 @@ private struct RaceLaneRow: View {
             .font(.system(isWide ? .largeTitle : .title2, design: .rounded, weight: .heavy))
     }
 
+    private var paceText: some View {
+        Text(lane.paceText)
+            .font(.system(isWide ? .title : .headline, design: .rounded, weight: .bold))
+    }
+
     private var remainingText: some View {
         Text(lane.remainingText)
-            .font(.system(isWide ? .largeTitle : .title3, design: .rounded, weight: .bold))
+            .font(.system(isWide ? .largeTitle : .title3, design: .rounded, weight: .heavy))
             .monospacedDigit()
-    }
-}
-
-/// 進み具合の棒と、「予定ならここまで」の目印
-private struct RaceTrack: View {
-    let fraction: Double
-    let expectedFraction: Double?
-    let color: Color
-    let height: CGFloat
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private let markerWidth: CGFloat = 4
-
-    var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule()
-                    .fill(RacePalette.track)
-                Capsule()
-                    .fill(color)
-                    .frame(width: proxy.size.width * fraction)
-                if let expectedFraction {
-                    // 棒より上下に少し長くして、棒と重なっても見えるようにする
-                    Capsule()
-                        .fill(PreparationPalette.ink)
-                        .frame(width: markerWidth, height: height + 10)
-                        .offset(x: (proxy.size.width - markerWidth) * expectedFraction)
-                }
-            }
-            .frame(height: proxy.size.height)
-        }
-        .frame(height: height)
-        .padding(.vertical, 5)
-        // 「視差効果を減らす」のときは動かさず、すぐ次の長さにする
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.4), value: fraction)
-        .animation(reduceMotion ? nil : .linear(duration: 0.4), value: expectedFraction)
-    }
-}
-
-/// 子どもの色（試作 docs/prototype.html の 3 色）
-enum RacePalette {
-    static let track = Color(red: 0xE3 / 255, green: 0xEE / 255, blue: 0xF7 / 255)
-
-    /// `Child.colorName` を色にする。知らない名前なら青
-    static func color(named name: String) -> Color {
-        switch name {
-        case "orange": Color(red: 0xFF / 255, green: 0x5A / 255, blue: 0x36 / 255)
-        case "green": Color(red: 0x5B / 255, green: 0xC2 / 255, blue: 0x7A / 255)
-        default: Color(red: 0x3A / 255, green: 0xA8 / 255, blue: 0xFF / 255)
-        }
     }
 }
 

@@ -79,7 +79,7 @@ struct SettingsView: View {
     private func row(_ child: Child) -> some View {
         HStack(spacing: 12) {
             Circle()
-                .fill(RacePalette.color(named: child.colorName))
+                .fill(AppPalette.child(named: child.colorName).color)
                 .frame(width: 24, height: 24)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {

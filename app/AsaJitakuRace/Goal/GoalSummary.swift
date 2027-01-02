@@ -13,6 +13,8 @@ struct GoalSummary: Hashable, Sendable {
     let goalsThisWeek: Int
     /// 比べた日がきのうか。false なら、それより前の日（一言の「きのう」を言い換える）
     var isPreviousYesterday = true
+    /// 走る子の色（`Child.colorName`）
+    var colorName = "blue"
 
     /// 今週の目安の回数（学校・園のある月曜から金曜の 5 日）
     static let weeklyTarget = 5
@@ -39,9 +41,31 @@ struct GoalSummary: Hashable, Sendable {
         return "\(previous)より \(Self.minutesText(difference)) ゆっくり"
     }
 
+    /// 丸の中に出す頭文字
+    var initial: String { String(childName.prefix(1)) }
+
+    /// 比べた日のかかった時間（分）。比べられなければ nil
+    var previousMinutes: Int? {
+        guard let todayMinutes, let differenceFromPrevious else { return nil }
+        return todayMinutes - differenceFromPrevious
+    }
+
+    /// 比べる棒の、前の日の名前
+    var previousLabel: String { isPreviousYesterday ? "きのう" : "まえ" }
+
+    /// 比べる棒の長さ（0〜1）。長いほうを 1 にする。比べられなければ nil
+    var bars: (previous: Double, today: Double)? {
+        guard let previousMinutes, let todayMinutes else { return nil }
+        let longest = Double(max(previousMinutes, todayMinutes, 1))
+        return (Double(previousMinutes) / longest, Double(todayMinutes) / longest)
+    }
+
+    /// こんしゅうの丸の数。目安の 5 こ、超えたら走った日の数
+    var weekDots: Int { max(goalsThisWeek, Self.weeklyTarget) }
+
     /// 今週のゴール回数（例「こんしゅうの ゴール 4 回 / 5 回」）。土日も走って目安を超えたら、分母も合わせて増やす
     var weekText: String {
-        "こんしゅうの ゴール \(goalsThisWeek) 回 / \(max(goalsThisWeek, Self.weeklyTarget)) 回"
+        "こんしゅうの ゴール \(goalsThisWeek) 回 / \(weekDots) 回"
     }
 
     /// VoiceOver の読み上げ（例「はると、ゴール！ かかった じかん 22 ふん。きのうより 2 ふん はやい」）
@@ -76,7 +100,8 @@ extension GoalSummary {
                 now: now,
                 calendar: calendar
             ),
-            isPreviousYesterday: previous.map { RaceCalculator.isYesterday($0.day, now: now, calendar: calendar) } ?? true
+            isPreviousYesterday: previous.map { RaceCalculator.isYesterday($0.day, now: now, calendar: calendar) } ?? true,
+            colorName: child.colorName
         )
     }
 }

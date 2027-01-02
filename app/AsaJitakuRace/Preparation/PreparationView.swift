@@ -1,95 +1,129 @@
 import SwiftUI
 import SwiftData
 
-/// じゅんび画面（試作の 2 画面目）。子どもが自分のやることを 1 つずつ済ませる。
+/// じゅんび画面。子どもが自分のやることを 1 つずつ済ませる。済ませるたびに、上のコースで走る子が 1 つ進む。
 struct PreparationView: View {
     @State private var viewModel: PreparationViewModel
     /// 全部済んだときに呼ぶ（ゴール画面へ進む。行き先は呼ぶ側が決める）
     var onAllDone: () -> Void = {}
 
-    @ScaledMetric(relativeTo: .largeTitle) private var headlineSize: CGFloat = 56
-    @ScaledMetric(relativeTo: .title2) private var checkSize: CGFloat = 30
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @ScaledMetric(relativeTo: .largeTitle) private var numberSize: CGFloat = 68
+    @ScaledMetric(relativeTo: .largeTitle) private var wordSize: CGFloat = 32
+    @ScaledMetric(relativeTo: .title2) private var checkSize: CGFloat = 36
+    /// 走る子が旗に着くのを見せてから、ゴールへ進むための待ち
+    @State private var goalTask: Task<Void, Never>? = nil
 
     init(viewModel: PreparationViewModel, onAllDone: @escaping () -> Void = {}) {
         _viewModel = State(initialValue: viewModel)
         self.onAllDone = onAllDone
     }
 
+    private var tone: Tone { AppPalette.child(named: viewModel.child.colorName) }
+    private var scale: CGFloat { horizontalSizeClass == .regular ? 1.6 : 1 }
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(viewModel.title)
-                    .font(.system(.title, design: .rounded, weight: .heavy))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-
-                Text(viewModel.headline)
-                    .font(.system(size: headlineSize, weight: .heavy, design: .rounded))
-                    .foregroundStyle(PreparationPalette.pop)
-                    .frame(maxWidth: .infinity)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.vertical, 4)
-
-                ForEach(viewModel.rows) { row in
-                    rowButton(row)
+            VStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(viewModel.title)
+                        .font(.system(.title2, design: .rounded, weight: .heavy))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                    BigNumberText(text: viewModel.headline, numberSize: numberSize, wordSize: wordSize)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 18 * scale)
+                .padding(.bottom, 12)
+                .background(AppPalette.sky.color)
+
+                course
+
+                VStack(spacing: 10) {
+                    ForEach(viewModel.rows) { row in
+                        rowButton(row)
+                    }
+                }
+                .padding(.horizontal, 18 * scale)
+                .padding(.vertical, 18)
+                .background(AppPalette.page.color)
             }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 14)
         }
-        .background(PreparationPalette.background)
-        .foregroundStyle(PreparationPalette.ink)
+        // 引っぱったときも、上は空、下は一覧の地に見える
+        .background {
+            VStack(spacing: 0) {
+                AppPalette.sky.color
+                AppPalette.page.color
+            }
+            .ignoresSafeArea()
+        }
+        .foregroundStyle(AppPalette.ink.color)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .sensoryFeedback(.impact, trigger: viewModel.progress.done)
         .onAppear { viewModel.refresh() }
         .onChange(of: viewModel.isComplete) { _, isComplete in
-            if isComplete { onAllDone() }
+            goalTask?.cancel()
+            guard isComplete else { return }
+            goalTask = Task {
+                if !reduceMotion { try? await Task.sleep(for: .milliseconds(650)) }
+                // 待つ間に戻したときは進まない
+                guard !Task.isCancelled, viewModel.isComplete else { return }
+                onAllDone()
+            }
         }
+    }
+
+    /// 自分のコース。点線の丸を動かすため、5 秒ごとに描き直す
+    private var course: some View {
+        TimelineView(.periodic(from: .now, by: 5)) { _ in
+            RaceTrackView(lane: viewModel.lane, scale: scale)
+        }
+        .padding(.top, 14 * scale)
+        .padding(.bottom, 12 * scale)
+        .background(AppPalette.card.color)
     }
 
     private func rowButton(_ row: PreparationRow) -> some View {
         Button {
             viewModel.toggle(row.id)
         } label: {
-            HStack(spacing: 12) {
-                Circle()
-                    .strokeBorder(row.isDone ? PreparationPalette.done : PreparationPalette.checkBorder, lineWidth: 3)
-                    .background(Circle().fill(row.isDone ? PreparationPalette.done : Color.clear))
-                    .frame(width: checkSize, height: checkSize)
+            HStack(spacing: 14) {
+                check(isDone: row.isDone)
                 Text(row.name)
-                    .font(.system(.title2, design: .rounded, weight: .bold))
+                    .font(.system(.title2, design: .rounded, weight: .heavy))
                     .strikethrough(row.isDone)
+                    .foregroundStyle(row.isDone ? AppPalette.inkSoft.color : AppPalette.ink.color)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 16)
-                    .fill(row.isDone ? PreparationPalette.doneBackground : PreparationPalette.card)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 16)
-                    .strokeBorder(row.isDone ? PreparationPalette.done : PreparationPalette.rowBorder, lineWidth: 2)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: 16))
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+            .background(AppPalette.card.color, in: RoundedRectangle(cornerRadius: 20))
+            .contentShape(RoundedRectangle(cornerRadius: 20))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressDimStyle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(row.accessibilityLabel)
         .accessibilityAddTraits(.isButton)
     }
-}
 
-/// 試作（docs/prototype.html）の色
-enum PreparationPalette {
-    static let background = Color(red: 0xF4 / 255, green: 0xFB / 255, blue: 0xFF / 255)
-    static let ink = Color(red: 0x1D / 255, green: 0x1A / 255, blue: 0x10 / 255)
-    static let card = Color.white
-    static let pop = Color(red: 0xFF / 255, green: 0x5A / 255, blue: 0x36 / 255)
-    static let rowBorder = Color(red: 0xD6 / 255, green: 0xE6 / 255, blue: 0xF2 / 255)
-    static let checkBorder = Color(red: 0x9F / 255, green: 0xB7 / 255, blue: 0xC8 / 255)
-    static let done = Color(red: 0x5B / 255, green: 0xC2 / 255, blue: 0x7A / 255)
-    static let doneBackground = Color(red: 0xDF / 255, green: 0xF3 / 255, blue: 0xE4 / 255)
+    private func check(isDone: Bool) -> some View {
+        Circle()
+            .fill(isDone ? tone.color : AppPalette.card.color)
+            .overlay {
+                if isDone {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: checkSize * 0.5, weight: .black))
+                        .foregroundStyle(.white)
+                } else {
+                    Circle().strokeBorder(AppPalette.node.color, lineWidth: 3)
+                }
+            }
+            .frame(width: checkSize, height: checkSize)
+            .animation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0.4), value: isDone)
+    }
 }

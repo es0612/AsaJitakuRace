@@ -115,4 +115,21 @@ enum RaceBoardText {
         )
         return minutes > 0 ? "のこり \(minutes) 分" : "じかんです"
     }
+
+    /// 大きく出す残り（例「23 ぷん」）。出発時刻になったら「じかんです」
+    static func minutesLeft(departureMinuteOfDay: Int, now: Date, calendar: Calendar) -> String {
+        let minutes = RaceCalculator.minutesUntilDeparture(
+            departureMinuteOfDay: departureMinuteOfDay,
+            now: now,
+            calendar: calendar
+        )
+        return minutes > 0 ? GoalSummary.minutesText(minutes) : "じかんです"
+    }
+
+    /// 上の空の読み上げ（例「でかけるまで のこり 23 分、いま 7:12」）
+    static func headerReading(departureMinuteOfDay: Int?, now: Date, calendar: Calendar) -> String {
+        let clockReading = "いま \(clock(now: now, calendar: calendar))"
+        guard let departureMinuteOfDay else { return clockReading }
+        return "でかけるまで \(departure(departureMinuteOfDay: departureMinuteOfDay, now: now, calendar: calendar))、\(clockReading)"
+    }
 }

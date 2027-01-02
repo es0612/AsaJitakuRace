@@ -65,7 +65,7 @@ final class StoreScreenshots: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"]
         app.launch()
-        XCTAssertTrue(app.navigationBars["きょうのレース"].waitForExistence(timeout: 60))
+        XCTAssertTrue(app.buttons["おとなの せってい"].waitForExistence(timeout: 60))
     }
 
     @MainActor

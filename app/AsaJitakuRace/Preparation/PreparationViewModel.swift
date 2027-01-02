@@ -35,6 +35,19 @@ final class PreparationViewModel {
         RaceCalculator.progress(taskIDs: child.tasks.map(\.id), doneTaskIDs: todayRecord?.doneTaskIDs ?? [])
     }
 
+    /// 上のコースに出すもの。済みは `todayRecord` から読むので、押すとすぐ進む
+    var lane: RaceLane {
+        RaceLane(
+            name: child.name,
+            colorName: child.colorName,
+            startMinuteOfDay: child.startMinuteOfDay,
+            preparationMinutes: child.preparationMinutes,
+            startedAt: todayRecord?.startedAt,
+            progress: progress,
+            now: clock.now
+        )
+    }
+
     var headline: String { PreparationLogic.headline(for: progress) }
 
     var isComplete: Bool { progress.isComplete }
