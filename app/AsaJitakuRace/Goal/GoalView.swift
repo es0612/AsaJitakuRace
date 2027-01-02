@@ -19,11 +19,6 @@ struct GoalView: View {
 
     private var isWide: Bool { horizontalSizeClass == .regular }
 
-    /// 背の低い画面では小さくして、下の結果を見せる
-    private func runnerSize(height: CGFloat) -> CGFloat {
-        if height < 560 { return 108 }
-        return isWide ? 220 : 148
-    }
 
     init(summary: GoalSummary, onBackToRace: @escaping () -> Void) {
         self.summary = summary
@@ -32,13 +27,15 @@ struct GoalView: View {
 
     var body: some View {
         GeometryReader { proxy in
+            // 背の低い画面では全体を詰めて、週の丸までを送らずに見せる
+            let isCompact = proxy.size.height < 560
             ScrollView {
                 VStack(spacing: 0) {
-                    finishLine(runnerSize: runnerSize(height: proxy.size.height))
-                    result
+                    finishLine(isCompact: isCompact)
+                    result(isCompact: isCompact)
                         .frame(maxWidth: isWide ? 680 : 560)
                         .padding(.horizontal, 20)
-                        .padding(.vertical, 20)
+                        .padding(.vertical, isCompact ? 12 : 20)
                         .frame(maxWidth: .infinity)
                         .background(AppPalette.card.color)
                 }
@@ -71,11 +68,12 @@ struct GoalView: View {
 
     // MARK: ゴールの線
 
-    private func finishLine(runnerSize: CGFloat) -> some View {
-        VStack(spacing: 0) {
-            VStack(spacing: 18) {
+    private func finishLine(isCompact: Bool) -> some View {
+        let runnerSize: CGFloat = isCompact ? 92 : (isWide ? 220 : 148)
+        return VStack(spacing: 0) {
+            VStack(spacing: isCompact ? 8 : 18) {
                 Text(GoalSummary.headline)
-                    .font(.system(size: headlineSize, weight: .black, design: .rounded))
+                    .font(.system(size: isCompact ? headlineSize * 0.8 : headlineSize, weight: .black, design: .rounded))
                     .foregroundStyle(.white)
                     .shadow(color: AppPalette.sunShade.color, radius: 0, y: 4)
                     .minimumScaleFactor(0.5)
@@ -99,16 +97,16 @@ struct GoalView: View {
             Checkers(columns: 12, rows: 2)
                 .fill(AppPalette.ink.color)
                 .background(.white)
-                .frame(height: 52)
+                .frame(height: isCompact ? 36 : 52)
         }
         .accessibilityHidden(true)
     }
 
     // MARK: 結果
 
-    private var result: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            VStack(alignment: .leading, spacing: 14) {
+    private func result(isCompact: Bool) -> some View {
+        VStack(alignment: .leading, spacing: isCompact ? 14 : 20) {
+            VStack(alignment: .leading, spacing: isCompact ? 10 : 14) {
                 // 大きい文字で横に収まらないときは縦に並べる
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -166,7 +164,7 @@ struct GoalView: View {
     }
 
     private var week: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             Text(summary.weekText)
                 .font(.system(.headline, design: .rounded, weight: .bold))
                 .fixedSize(horizontal: false, vertical: true)
