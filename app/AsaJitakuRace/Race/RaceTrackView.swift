@@ -4,6 +4,8 @@ import SwiftUI
 struct RaceTrackView: View {
     let lane: RaceLane
     var scale: CGFloat = 1
+    /// 横向きの iPhone の、左右の余白の幅。道の線だけを、ここまで伸ばして画面の端に届かせる
+    var sideInset: CGFloat = 0
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -21,7 +23,7 @@ struct RaceTrackView: View {
     private func track(_ layout: RaceTrackLayout) -> some View {
         let faceY = layout.lineY - layout.faceSize * RunnerView.footDistance
         return ZStack(alignment: .topLeading) {
-            line(AppPalette.track.color, width: layout.width, layout: layout)
+            line(AppPalette.track.color, width: layout.width + sideInset, layout: layout)
             line(color, width: layout.x(step: Double(done)), layout: layout)
 
             ForEach(0..<lane.progress.total, id: \.self) { index in
@@ -58,8 +60,8 @@ struct RaceTrackView: View {
     private func line(_ color: Color, width: CGFloat, layout: RaceTrackLayout) -> some View {
         Rectangle()
             .fill(color)
-            .frame(width: width, height: layout.lineHeight)
-            .offset(y: layout.lineY - layout.lineHeight / 2)
+            .frame(width: width + sideInset, height: layout.lineHeight)
+            .offset(x: -sideInset, y: layout.lineY - layout.lineHeight / 2)
     }
 
     private var flag: some View {

@@ -14,6 +14,8 @@ struct PreparationView: View {
     @ScaledMetric(relativeTo: .title2) private var checkSize: CGFloat = 36
     /// 走る子が旗に着くのを見せてから、ゴールへ進むための待ち
     @State private var goalTask: Task<Void, Never>? = nil
+    /// 横向きの iPhone の、左右の余白の幅
+    @State private var sideInset: CGFloat = 0
 
     init(viewModel: PreparationViewModel, onAllDone: @escaping () -> Void = {}) {
         _viewModel = State(initialValue: viewModel)
@@ -31,7 +33,12 @@ struct PreparationView: View {
                         .font(.system(.title2, design: .rounded, weight: .heavy))
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
-                    BigNumberText(text: viewModel.headline, numberSize: numberSize, wordSize: wordSize)
+                    // 「ぜんぶ できた！」には大きい数字が無い。同じ高さを取っておき、下のコースが動かないようにする
+                    ZStack(alignment: .leadingLastTextBaseline) {
+                        BigNumberText(text: "0", numberSize: numberSize, wordSize: wordSize)
+                            .hidden()
+                        BigNumberText(text: viewModel.headline, numberSize: numberSize, wordSize: wordSize)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 18 * scale)
@@ -50,6 +57,7 @@ struct PreparationView: View {
                 .background(AppPalette.page.color)
             }
         }
+        .onGeometryChange(for: CGFloat.self) { max($0.safeAreaInsets.leading, $0.safeAreaInsets.trailing) } action: { sideInset = $0 }
         // 引っぱったときも、上は空、下は一覧の地に見える
         .background {
             VStack(spacing: 0) {
@@ -78,7 +86,7 @@ struct PreparationView: View {
     /// 自分のコース。点線の丸を動かすため、5 秒ごとに描き直す
     private var course: some View {
         TimelineView(.periodic(from: .now, by: 5)) { _ in
-            RaceTrackView(lane: viewModel.lane, scale: scale)
+            RaceTrackView(lane: viewModel.lane, scale: scale, sideInset: sideInset)
         }
         .padding(.top, 14 * scale)
         .padding(.bottom, 12 * scale)

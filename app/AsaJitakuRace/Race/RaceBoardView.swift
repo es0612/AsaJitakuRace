@@ -40,6 +40,8 @@ struct RaceBoardView: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: RaceRoute.self) { route in
                 destination(for: route)
+                    // iPad は離れて見るので、じゅんびとゴールの字も大きくする（もっと大きい設定なら、それに従う）
+                    .dynamicTypeSize((isWide ? DynamicTypeSize.accessibility1 : DynamicTypeSize.xSmall)...DynamicTypeSize.accessibility5)
             }
         }
         .tint(AppPalette.ink.color)
@@ -103,10 +105,12 @@ struct RaceBoardView: View {
     private func board(now: Date) -> some View {
         let hasMarker = children.contains { RaceLane(child: $0, now: now, calendar: calendar).expectedFraction != nil }
         return GeometryReader { proxy in
+            let sideInset = max(proxy.safeAreaInsets.leading, proxy.safeAreaInsets.trailing)
+            let isLow = proxy.size.height < 680
             ScrollView {
                 VStack(spacing: 0) {
                     VStack(spacing: 0) {
-                        header(now: now)
+                        header(now: now, sideInset: sideInset, isLow: isLow)
                         if children.isEmpty {
                             emptyMessage
                         }
@@ -118,7 +122,8 @@ struct RaceBoardView: View {
                                     RaceLaneRow(
                                         lane: RaceLane(child: child, now: now, calendar: calendar),
                                         isWide: isWide,
-                                        scale: scale
+                                        scale: scale,
+                                        sideInset: sideInset
                                     )
                                 }
                                 .buttonStyle(PressDimStyle())
@@ -128,10 +133,16 @@ struct RaceBoardView: View {
                     }
                     .background(AppPalette.sky.color)
 
-                    ground(hasMarker: hasMarker)
+                    ground(hasMarker: hasMarker, isLow: isLow)
                 }
                 .frame(minHeight: proxy.size.height)
             }
+        }
+        // 下へ送ったときに、名前などの字が時計の行と重ならないようにする
+        .overlay(alignment: .top) {
+            AppPalette.sky.color
+                .ignoresSafeArea(edges: .top)
+                .frame(height: 0)
         }
         // 引っぱったときも、上は空、下は地面に見える
         .background {
@@ -145,7 +156,7 @@ struct RaceBoardView: View {
 
     // MARK: 空
 
-    private func header(now: Date) -> some View {
+    private func header(now: Date, sideInset: CGFloat, isLow: Bool) -> some View {
         let clockText = RaceBoardText.clock(now: now, calendar: calendar)
         let departure = households.first?.departureMinuteOfDay
         return VStack(spacing: 0) {
@@ -186,15 +197,17 @@ struct RaceBoardView: View {
                 ),
                 // 上に大きく今の時刻が出ているときは、太陽には書かない
                 clockText: departure == nil ? "" : clockText,
-                scale: scale
+                scale: scale,
+                isLow: isLow
             )
+            .padding(.horizontal, -sideInset)
         }
     }
 
     // MARK: 地面
 
     @ViewBuilder
-    private func ground(hasMarker: Bool) -> some View {
+    private func ground(hasMarker: Bool, isLow: Bool) -> some View {
         HStack(spacing: 12 * scale) {
             if hasMarker {
                 Circle()
@@ -210,7 +223,7 @@ struct RaceBoardView: View {
         .foregroundStyle(AppPalette.onGround.color)
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 18 * scale)
-        .padding(.vertical, 18 * scale)
+        .padding(.vertical, (isLow ? 14 : 18) * scale)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(AppPalette.ground.color)
         .accessibilityElement(children: .combine)
@@ -249,6 +262,7 @@ private struct RaceLaneRow: View {
     let lane: RaceLane
     let isWide: Bool
     let scale: CGFloat
+    let sideInset: CGFloat
 
     private var background: Color {
         switch lane.pace {
@@ -276,7 +290,7 @@ private struct RaceLaneRow: View {
             }
             .padding(.horizontal, 18 * scale)
 
-            RaceTrackView(lane: lane, scale: scale)
+            RaceTrackView(lane: lane, scale: scale, sideInset: sideInset)
         }
         .padding(.top, 14 * scale)
         .padding(.bottom, 12 * scale)

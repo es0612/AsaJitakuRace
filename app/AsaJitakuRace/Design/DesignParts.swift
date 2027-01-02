@@ -22,7 +22,7 @@ struct BigNumberText: View {
     }
 
     /// 数字の続きと、それ以外に分ける
-    static func parts(of text: String) -> [Part] {
+    nonisolated static func parts(of text: String) -> [Part] {
         var parts: [Part] = []
         for character in text {
             let isNumber = character.isNumber

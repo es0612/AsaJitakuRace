@@ -7,11 +7,13 @@ struct MorningSky: View {
     /// 太陽の中に出す今の時刻
     let clockText: String
     var scale: CGFloat = 1
+    /// 背の低い画面では、弧を低くして、下のコースを広く見せる
+    var isLow = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var height: CGFloat { 96 * scale }
-    private var peak: CGFloat { 58 * scale }
+    private var height: CGFloat { (isLow ? 70 : 96) * scale }
+    private var peak: CGFloat { (isLow ? 36 : 58) * scale }
     private var sunSize: CGFloat { 58 * scale }
 
     var body: some View {

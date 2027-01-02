@@ -13,9 +13,17 @@ struct GoalView: View {
     @ScaledMetric(relativeTo: .largeTitle) private var wordSize: CGFloat = 26
     /// 棒の前の名前の幅。大きい文字でも 2 本の棒の左をそろえる
     @ScaledMetric(relativeTo: .headline) private var barLabelWidth: CGFloat = 62
+    @ScaledMetric(relativeTo: .headline) private var dotSize: CGFloat = 36
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var hasArrived = false
 
-    private let runnerSize: CGFloat = 148
+    private var isWide: Bool { horizontalSizeClass == .regular }
+
+    /// 背の低い画面では小さくして、下の結果を見せる
+    private func runnerSize(height: CGFloat) -> CGFloat {
+        if height < 560 { return 108 }
+        return isWide ? 220 : 148
+    }
 
     init(summary: GoalSummary, onBackToRace: @escaping () -> Void) {
         self.summary = summary
@@ -23,16 +31,29 @@ struct GoalView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                finishLine
-                result
-                    .frame(maxWidth: 560)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 24)
-                    .frame(maxWidth: .infinity)
-                    .background(AppPalette.card.color)
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: 0) {
+                    finishLine(runnerSize: runnerSize(height: proxy.size.height))
+                    result
+                        .frame(maxWidth: isWide ? 680 : 560)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 20)
+                        .frame(maxWidth: .infinity)
+                        .background(AppPalette.card.color)
+                }
             }
+        }
+        // 背の低い画面や大きい文字でも、もどるボタンはいつも見える
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Button("レースに もどる", action: onBackToRace)
+                .buttonStyle(BigButtonStyle())
+                .frame(maxWidth: isWide ? 680 : 560)
+                .padding(.horizontal, 20)
+                .padding(.top, 10)
+                .padding(.bottom, 12)
+                .frame(maxWidth: .infinity)
+                .background(AppPalette.card.color)
         }
         // 引っぱったときも、上は赤、下は白に見える
         .background {
@@ -50,7 +71,7 @@ struct GoalView: View {
 
     // MARK: ゴールの線
 
-    private var finishLine: some View {
+    private func finishLine(runnerSize: CGFloat) -> some View {
         VStack(spacing: 0) {
             VStack(spacing: 18) {
                 Text(GoalSummary.headline)
@@ -112,9 +133,6 @@ struct GoalView: View {
             .accessibilityLabel(summary.accessibilityLabel)
 
             week
-
-            Button("レースに もどる", action: onBackToRace)
-                .buttonStyle(BigButtonStyle())
         }
     }
 
@@ -169,15 +187,16 @@ struct GoalView: View {
                     .fill(AppPalette.gold.color)
                     .overlay {
                         Image(systemName: "checkmark")
-                            .font(.system(size: 15, weight: .black))
+                            .font(.system(size: min(dotSize, 52) * 0.4, weight: .black))
                     }
             } else {
                 Circle()
                     .strokeBorder(AppPalette.node.color, style: StrokeStyle(lineWidth: 2.5, dash: [5, 4]))
             }
         }
-        .frame(maxWidth: 40)
-        .aspectRatio(1, contentMode: .fit)
+        // 列の幅に合わせて縮むが、高さは広がらないように両方を止める
+        .frame(maxWidth: min(dotSize, 52), maxHeight: min(dotSize, 52))
+        .frame(height: min(dotSize, 52))
     }
 }
 
